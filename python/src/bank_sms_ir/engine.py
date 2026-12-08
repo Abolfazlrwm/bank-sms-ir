@@ -72,6 +72,40 @@ CHANNELS = (
 )
 
 
+_POS_FIELD = re.compile(
+    r"(?<![^\n؛;|])[ ]*(نام پذیرنده|پذیرنده|نام فروشگاه|فروشگاه|شماره پایانه|شناسه پایانه|کد پایانه)[ ]*[:：][ ]*([^\n؛;|]*)"
+)
+_SHOP_NAME = re.compile(r"[A-Za-zآأإؤئءابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهةیۀ][A-Za-zآأإؤئءابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهةیۀ0-9 ‌\-]{0,63}")
+_EMBEDDED_FIELD = re.compile(r"(?:^|[ ])(?:مانده|مبلغ|موجودی|پایانه|شناسه|شماره|تاریخ|ساعت|ریال|تومان)(?:[ 0-9]|$)|(?:^|[ ])(?:برداشت|واریز|خرید|کارمزد|حساب|کارت)[ ]*[0-9]")
+_TERMINAL_ID = re.compile(r"[0-9]{4,12}")
+
+
+def _pos_fields(body: str) -> tuple[str, Optional[str], Optional[str]]:
+    """Separate explicitly labelled POS metadata from the financial text."""
+    shops: set[str] = set()
+    terminals: set[str] = set()
+
+    def collect(match: re.Match[str]) -> str:
+        label, raw = match.groups()
+        value = raw.strip(" ")
+        if label.endswith("پایانه"):
+            if not _TERMINAL_ID.fullmatch(value):
+                return match[0]
+            terminals.add(value)
+        elif _SHOP_NAME.fullmatch(value) and not _EMBEDDED_FIELD.search(value):
+            shops.add(value)
+        else:
+            return match[0]
+        return " "
+
+    financial = _POS_FIELD.sub(collect, body)
+    return (
+        financial,
+        next(iter(shops)) if len(shops) == 1 else None,
+        next(iter(terminals)) if len(terminals) == 1 else None,
+    )
+
+
 @dataclass(frozen=True)
 class AccountRef:
     kind: str  # "account" | "card"
@@ -129,6 +163,8 @@ class ParsedSms:
     account: Optional[AccountRef]
     counterparty: Optional[AccountRef]
     date: Optional[PrintedDate]
+    merchant: Optional[str] = None
+    terminal_id: Optional[str] = None
 
     def to_dict(self) -> dict[str, Any]:
         """The canonical, language-independent JSON shape (see spec/SPEC.md)."""
@@ -144,6 +180,8 @@ class ParsedSms:
             "unit": self.unit,
             "channel": self.channel,
             "account": self.account.to_dict() if self.account else None,
+            "merchant": self.merchant,
+            "terminalId": self.terminal_id,
             "counterparty": self.counterparty.to_dict() if self.counterparty else None,
             "date": self.date.to_dict() if self.date else None,
         }
@@ -358,6 +396,7 @@ def parse(text: str, sender: Optional[str] = None, *, strict: bool = True) -> Op
     if REJECT.search(normalized):
         return None
 
+    normalized, merchant, terminal_id = _pos_fields(normalized)
     chars = list(normalized)
     for match in URL.finditer(normalized):
         _blank(chars, match.start(), match.end())
@@ -407,4 +446,6 @@ def parse(text: str, sender: Optional[str] = None, *, strict: bool = True) -> Op
         account=own,
         counterparty=counterparty,
         date=date,
+        merchant=merchant if kind == "transaction" else None,
+        terminal_id=terminal_id if kind == "transaction" else None,
     )

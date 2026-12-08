@@ -2,6 +2,31 @@ package io.github.abolfazlrwm.banksms
 
 import kotlin.math.max
 
+
+private val posField = Regex("""(?<![^\n؛;|])[ ]*(نام پذیرنده|پذیرنده|نام فروشگاه|فروشگاه|شماره پایانه|شناسه پایانه|کد پایانه)[ ]*[:：][ ]*([^\n؛;|]*)""")
+private val shopName = Regex("""[A-Za-zآأإؤئءابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهةیۀ][A-Za-zآأإؤئءابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهةیۀ0-9 ‌\-]{0,63}""")
+private val embeddedField = Regex("""(?:^|[ ])(?:مانده|مبلغ|موجودی|پایانه|شناسه|شماره|تاریخ|ساعت|ریال|تومان)(?:[ 0-9]|$)|(?:^|[ ])(?:برداشت|واریز|خرید|کارمزد|حساب|کارت)[ ]*[0-9]""")
+private val terminalDigits = Regex("[0-9]{4,12}")
+
+private fun posFields(body: String): Triple<String, String?, String?> {
+    val shops = mutableSetOf<String>()
+    val terminals = mutableSetOf<String>()
+    val financial = posField.replace(body) { match ->
+        val (label, raw) = match.destructured
+        val value = raw.trim(' ')
+        when {
+            label.endsWith("پایانه") -> {
+                if (!terminalDigits.matches(value)) return@replace match.value
+                terminals.add(value)
+            }
+            shopName.matches(value) && !embeddedField.containsMatchIn(value) -> shops.add(value)
+            else -> return@replace match.value
+        }
+        " "
+    }
+    return Triple(financial, shops.singleOrNull(), terminals.singleOrNull())
+}
+
 private const val BLANK = '\u0000'
 
 private class Money(val start: Int, val value: Long, val sign: String?, val unit: PrintedUnit, val role: String)
@@ -32,7 +57,7 @@ public object BankSms {
     @JvmStatic
     @JvmOverloads
     public fun parse(text: String, sender: String? = null, strict: Boolean = true): ParsedSms? {
-        val normalized = normalize(text)
+        val body = normalize(text)
         var bank: Bank?
         var verified = false
         if (sender != null && sender.isNotBlank()) {
@@ -40,13 +65,14 @@ public object BankSms {
             verified = bank != null
             if (bank == null) {
                 if (strict) return null
-                bank = Banks.byBody(normalized)
+                bank = Banks.byBody(body)
             }
         } else {
-            bank = Banks.byBody(normalized)
+            bank = Banks.byBody(body)
         }
 
-        if (Patterns.REJECT.containsMatchIn(normalized)) return null
+        if (Patterns.REJECT.containsMatchIn(body)) return null
+        val (normalized, merchant, terminalId) = posFields(body)
 
         val chars = normalized.toCharArray()
         for (match in Patterns.URL.findAll(normalized)) blank(chars, match.range.first, match.range.last + 1)
@@ -107,6 +133,8 @@ public object BankSms {
             account = own,
             counterparty = counterparty,
             date = date,
+            merchant = merchant.takeIf { kind == Kind.TRANSACTION },
+            terminalId = terminalId.takeIf { kind == Kind.TRANSACTION },
         )
     }
 

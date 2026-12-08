@@ -61,6 +61,9 @@ export interface ParsedSms {
   channel: Channel;
   account: AccountRef | null;
   counterparty: AccountRef | null;
+  merchant: string | null;
+  /** As text: leading zeroes are meaningful. */
+  terminalId: string | null;
   date: PrintedDate | null;
 }
 
