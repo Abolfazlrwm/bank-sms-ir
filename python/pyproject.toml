@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "bank-sms-ir"
-version = "0.1.0"
+version = "0.2.0"
 description = "Parse Iranian bank SMS (Mellat, Melli, Saderat, Saman, Blu, Pasargad...) into structured transactions. Offline, zero dependencies."
 readme = "README.md"
 requires-python = ">=3.10"
