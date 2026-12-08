@@ -1,0 +1,306 @@
+package io.github.abolfazlrwm.banksms
+
+import kotlin.math.max
+
+private const val BLANK = '\u0000'
+
+private class Money(val start: Int, val value: Long, val sign: String?, val unit: PrintedUnit, val role: String)
+
+private class DateParts(
+    var raw: String,
+    var year: Int?,
+    var month: Int?,
+    var day: Int?,
+    var hour: Int?,
+    var minute: Int?,
+    var second: Int?,
+)
+
+/**
+ * Parser for Iranian bank SMS. Bank-agnostic: it reads the vocabulary every bank shares and
+ * first removes everything that only looks like money (dates, accounts, references, masks, links).
+ * Output is identical to the Python and TypeScript implementations (verified by tools/parity.py).
+ */
+public object BankSms {
+    /**
+     * Parse one message.
+     *
+     * @param sender sender ID (`B.Pasargad`, `+989999987641`, an Android package name...).
+     * @param strict when true (default) an unknown [sender] yields `null`.
+     * @return the parsed message, or `null` for OTPs, adverts, pending transfers and unknown senders.
+     */
+    @JvmStatic
+    @JvmOverloads
+    public fun parse(text: String, sender: String? = null, strict: Boolean = true): ParsedSms? {
+        val normalized = normalize(text)
+        var bank: Bank?
+        var verified = false
+        if (sender != null && sender.isNotBlank()) {
+            bank = Banks.bySender(sender)
+            verified = bank != null
+            if (bank == null) {
+                if (strict) return null
+                bank = Banks.byBody(normalized)
+            }
+        } else {
+            bank = Banks.byBody(normalized)
+        }
+
+        if (Patterns.REJECT.containsMatchIn(normalized)) return null
+
+        val chars = normalized.toCharArray()
+        for (match in Patterns.URL.findAll(normalized)) blank(chars, match.range.first, match.range.last + 1)
+        val date = extractDate(normalized, chars)
+        val accounts = extractAccounts(chars)
+        val money = extractMoney(String(chars))
+
+        var amounts = money.filter { it.role == "amount" }
+        var fees = money.filter { it.role == "fee" }
+        val balances = money.filter { it.role == "balance" }
+        if (amounts.isEmpty() && fees.isNotEmpty()) {
+            amounts = fees.take(1)
+            fees = fees.drop(1)
+        }
+
+        var amount: Money? = amounts.firstOrNull()
+        var direction: Direction? = amount?.let { directionOf(normalized, it) }
+        val balanceMoney = balances.firstOrNull()
+
+        val kind: Kind
+        val unit: PrintedUnit
+        if (amount != null && direction != null) {
+            kind = Kind.TRANSACTION
+            unit = amount.unit
+        } else if (balanceMoney != null) {
+            kind = Kind.BALANCE
+            amount = null
+            direction = null
+            fees = emptyList()
+            unit = balanceMoney.unit
+        } else {
+            return null
+        }
+
+        var own: AccountRef? = null
+        var counterparty: AccountRef? = null
+        for ((ref, preposition) in accounts) {
+            val isCounterparty = (preposition == "از" && direction == Direction.IN) ||
+                (preposition == "به" && direction == Direction.OUT)
+            if (isCounterparty && counterparty == null) {
+                counterparty = ref
+            } else if (!isCounterparty && own == null) {
+                own = ref
+            }
+        }
+
+        return ParsedSms(
+            kind = kind,
+            bank = bank?.id,
+            bankName = bank?.fa,
+            senderVerified = verified,
+            direction = direction,
+            amount = amount?.let { rial(it) },
+            balance = balanceMoney?.let { rial(it, amount?.unit ?: PrintedUnit.NONE) },
+            fee = fees.firstOrNull()?.let { rial(it) },
+            unit = unit,
+            channel = if (kind == Kind.TRANSACTION) channelOf(normalized) else Channel.UNKNOWN,
+            account = own,
+            counterparty = counterparty,
+            date = date,
+        )
+    }
+
+    /** See [anonymizeSms]. */
+    @JvmStatic
+    @JvmOverloads
+    public fun anonymize(text: String, seed: Long? = null): String = anonymizeSms(text, seed)
+
+    private fun blank(chars: CharArray, start: Int, end: Int) {
+        for (i in start until end) if (chars[i] != '\n') chars[i] = BLANK
+    }
+
+    private fun clean(segment: String): String = segment.replace(BLANK.toString(), "")
+
+    private fun validMonthDay(month: Int, day: Int) = month in 1..12 && day in 1..(if (month <= 6) 31 else 30)
+
+    private fun validTime(hour: Int, minute: Int) = hour in 0..23 && minute in 0..59
+
+    private fun extractDate(text: String, chars: CharArray): PrintedDate? {
+        var found: DateParts? = null
+        for ((shape, pattern) in Patterns.DATE_PATTERNS) {
+            for (match in pattern.findAll(String(chars))) {
+                val g = match.groups
+                var year: Int?
+                val month: Int
+                val day: Int
+                var hour: String?
+                var minute: String?
+                var second: String?
+                when (shape) {
+                    "ymd" -> {
+                        var fullYear = g[1]!!.value.toInt()
+                        if (fullYear < 100) fullYear += if (fullYear <= 79) 1400 else 1300
+                        year = fullYear
+                        month = g[2]!!.value.toInt()
+                        day = g[3]!!.value.toInt()
+                        hour = g[4]?.value
+                        minute = g[5]?.value
+                        second = g[6]?.value
+                    }
+                    "mmdd" -> {
+                        year = null
+                        month = g[1]!!.value.toInt()
+                        day = g[2]!!.value.toInt()
+                        hour = g[3]?.value
+                        minute = g[4]?.value
+                        second = null
+                    }
+                    else -> {
+                        year = null
+                        month = g[1]!!.value.toInt()
+                        day = g[2]!!.value.toInt()
+                        hour = g[3]?.value
+                        minute = g[4]?.value
+                        second = g[5]?.value
+                    }
+                }
+                if (!validMonthDay(month, day)) continue
+                if (hour != null && !validTime(hour.toInt(), minute!!.toInt())) {
+                    hour = null
+                    minute = null
+                    second = null
+                }
+                val start = match.range.first
+                val end = match.range.last + 1
+                blank(chars, start, end)
+                if (found == null) {
+                    found = DateParts(
+                        raw = text.substring(start, end).trim(),
+                        year = year,
+                        month = month,
+                        day = day,
+                        hour = hour?.toInt(),
+                        minute = minute?.toInt(),
+                        second = second?.toInt(),
+                    )
+                }
+            }
+        }
+        var timeMatch: MatchResult? = null
+        for (match in Patterns.TIME.findAll(String(chars))) {
+            if (validTime(match.groupValues[1].toInt(), match.groupValues[2].toInt())) {
+                blank(chars, match.range.first, match.range.last + 1)
+                if (timeMatch == null) timeMatch = match
+            }
+        }
+        if (found == null && timeMatch == null) return null
+        val parts = found ?: DateParts("", null, null, null, null, null, null)
+        if (parts.hour == null && timeMatch != null) {
+            parts.hour = timeMatch.groupValues[1].toInt()
+            parts.minute = timeMatch.groupValues[2].toInt()
+            parts.second = timeMatch.groups[3]?.value?.toInt()
+            parts.raw = (parts.raw + " " + timeMatch.value).trim()
+        }
+        return PrintedDate(parts.raw, parts.year, parts.month, parts.day, parts.hour, parts.minute, parts.second)
+    }
+
+    private fun preposition(before: String): String? {
+        val match = Patterns.LAST_WORD.find(clean(before)) ?: return null
+        val word = match.groupValues[1]
+        return if (word == "از" || word == "به" || word == "با") word else null
+    }
+
+    private fun last4(number: String): String = number.filter { it in '0'..'9' || it == '*' }.takeLast(4)
+
+    private fun extractAccounts(chars: CharArray): List<Pair<AccountRef, String?>> {
+        val accounts = mutableListOf<Triple<Int, AccountRef, String?>>()
+        var current = String(chars)
+        for (match in Patterns.ACCOUNT_LABELED.findAll(current)) {
+            val numberGroup = match.groups[2]!!
+            val number = numberGroup.value
+            if (number.count { it in '0'..'9' || it == '*' } < 4) continue
+            val kind = if (match.groupValues[1] == "کارت") AccountKind.CARD else AccountKind.ACCOUNT
+            accounts += Triple(
+                match.range.first,
+                AccountRef(kind, number, last4(number)),
+                preposition(current.substring(0, match.range.first)),
+            )
+            blank(chars, numberGroup.range.first, numberGroup.range.last + 1)
+        }
+        current = String(chars)
+        for (match in Patterns.ACCOUNT_REF.findAll(current)) {
+            val number = match.value
+            if (Patterns.DOTTED_THOUSANDS.matches(number) || number.count { it in '0'..'9' } < 6) continue
+            accounts += Triple(
+                match.range.first,
+                AccountRef(AccountKind.ACCOUNT, number, last4(number)),
+                preposition(current.substring(0, match.range.first)),
+            )
+            blank(chars, match.range.first, match.range.last + 1)
+        }
+        current = String(chars)
+        for (pattern in listOf(Patterns.SLASH_REF, Patterns.MASK_RUN)) {
+            for (match in pattern.findAll(current)) blank(chars, match.range.first, match.range.last + 1)
+            current = String(chars)
+        }
+        return accounts.sortedBy { it.first }.map { it.second to it.third }
+    }
+
+    private fun extractMoney(masked: String): List<Money> {
+        val found = mutableListOf<Money>()
+        var previousEnd = 0
+        for (match in Patterns.MONEY.findAll(masked)) {
+            val start = match.range.first
+            val end = match.range.last + 1
+            val lineStart = masked.lastIndexOf('\n', start - 1) + 1
+            val before = clean(masked.substring(max(lineStart, previousEnd), start))
+            val sign = match.groups[1]?.value ?: match.groups[3]?.value
+            val digits = match.groupValues[2]
+            val unitMatch = Patterns.UNIT_AFTER.find(masked.substring(end))
+            val unit = when (unitMatch?.groupValues?.get(1)) {
+                "ریال" -> PrintedUnit.RIAL
+                "تومان" -> PrintedUnit.TOMAN
+                else -> PrintedUnit.NONE
+            }
+            val grouped = ',' in digits || '.' in digits
+            if (!(grouped || unitMatch != null || sign != null || Patterns.MONEY_LABEL.containsMatchIn(before))) continue
+            previousEnd = end
+            if (Patterns.EQUIVALENT.containsMatchIn(before)) continue
+            var role = "amount"
+            val balanceLabel = Patterns.BALANCE_LABEL.find(before)
+            if (balanceLabel != null) {
+                if (Patterns.NOT_ACCOUNT_BALANCE.containsMatchIn(balanceLabel.groupValues[1])) continue
+                role = "balance"
+            } else if (Patterns.FEE_LABEL.containsMatchIn(before)) {
+                role = "fee"
+            }
+            val value = digits.replace(",", "").replace(".", "").toLong()
+            found += Money(start, value, sign, unit, role)
+        }
+        return found
+    }
+
+    private fun directionOf(text: String, amount: Money): Direction? {
+        if (amount.sign == "+") return Direction.IN
+        if (amount.sign == "-") return Direction.OUT
+        val hits = Patterns.DIRECTION_WORDS.findAll(text).map {
+            it.range.first to if (it.value in Patterns.INCOMING) Direction.IN else Direction.OUT
+        }.toList()
+        val kinds = hits.map { it.second }.toSet()
+        if (kinds.size == 1) return kinds.first()
+        if (hits.isEmpty()) {
+            val route = Patterns.ROUTE_WORDS.find(text) ?: return null
+            return if (route.groupValues[1] == "از") Direction.OUT else Direction.IN
+        }
+        val before = hits.filter { it.first < amount.start }.map { it.second }
+        return before.lastOrNull() ?: hits.first().second
+    }
+
+    private fun channelOf(text: String): Channel =
+        Patterns.CHANNELS.firstOrNull { it.second.containsMatchIn(text) }?.first ?: Channel.UNKNOWN
+
+    private fun rial(money: Money, fallbackUnit: PrintedUnit = PrintedUnit.NONE): Long {
+        val unit = if (money.unit != PrintedUnit.NONE) money.unit else fallbackUnit
+        return if (unit == PrintedUnit.TOMAN) money.value * 10 else money.value
+    }
+}
