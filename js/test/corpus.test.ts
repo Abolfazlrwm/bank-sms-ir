@@ -37,6 +37,8 @@ export function flatten(result: ParsedSms | null): Record<string, unknown> | nul
     date = parts.join(" ") || null;
   }
   return {
+    ...(result.merchant !== null ? { merchant: result.merchant } : {}),
+    ...(result.terminalId !== null ? { terminalId: result.terminalId } : {}),
     kind: result.kind,
     bank: result.bank,
     senderVerified: result.senderVerified,

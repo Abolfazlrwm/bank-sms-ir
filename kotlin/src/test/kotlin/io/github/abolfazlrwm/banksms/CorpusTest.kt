@@ -40,7 +40,10 @@ internal fun flatten(result: ParsedSms?): JsonElement {
             "account" to ref(result.account),
             "counterparty" to ref(result.counterparty),
             "date" to JsonPrimitive(date),
-        ),
+        ) + listOfNotNull(
+            result.merchant?.let { "merchant" to JsonPrimitive(it) },
+            result.terminalId?.let { "terminalId" to JsonPrimitive(it) },
+        ).toMap(),
     )
 }
 

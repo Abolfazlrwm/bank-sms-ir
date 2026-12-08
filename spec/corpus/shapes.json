@@ -311,6 +311,216 @@
         "counterparty": null,
         "date": null
       }
+    },
+    {
+      "id": "pos-name-and-terminal",
+      "sender": "BankSaderat",
+      "body": [
+        "نام پذیرنده: کتاب‌فروشي نمونه",
+        "شماره پایانه: ۰۰۰۷۱۹",
+        "خرید: ۹۲٬۰۰۰ ریال",
+        "مانده: ۴۰۰٬۰۰۰ ریال"
+      ],
+      "source": "variation",
+      "note": "Arabic yeh normalises, and the terminal keeps its leading zeroes.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SADERAT",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 92000,
+        "balance": 400000,
+        "fee": null,
+        "unit": "rial",
+        "channel": "pos",
+        "account": null,
+        "counterparty": null,
+        "date": null,
+        "merchant": "کتاب‌فروشی نمونه",
+        "terminalId": "000719"
+      }
+    },
+    {
+      "id": "pos-delimited",
+      "sender": "BankSaderat",
+      "body": [
+        "خرید: ۹۲٬۰۰۰ ریال؛مانده: ۴۰۰٬۰۰۰ ریال؛فروشگاه：نمونه ۲؛شناسه پایانه: ٠٠١٢"
+      ],
+      "source": "variation",
+      "note": "Semicolon-delimited fields and Arabic-Indic digits.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SADERAT",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 92000,
+        "balance": 400000,
+        "fee": null,
+        "unit": "rial",
+        "channel": "pos",
+        "account": null,
+        "counterparty": null,
+        "date": null,
+        "merchant": "نمونه 2",
+        "terminalId": "0012"
+      }
+    },
+    {
+      "id": "pos-conflicting",
+      "sender": "BankSaderat",
+      "body": [
+        "خرید: ۹۲٬۰۰۰ ریال",
+        "مانده: ۴۰۰٬۰۰۰ ریال",
+        "پذیرنده: غرفه اول",
+        "نام فروشگاه: غرفه دوم",
+        "شماره پایانه: 0012",
+        "کد پایانه: 3456"
+      ],
+      "source": "variation",
+      "note": "Two different explicit values for either field are ambiguous.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SADERAT",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 92000,
+        "balance": 400000,
+        "fee": null,
+        "unit": "rial",
+        "channel": "pos",
+        "account": null,
+        "counterparty": null,
+        "date": null
+      }
+    },
+    {
+      "id": "pos-duplicate",
+      "sender": "BankSaderat",
+      "body": [
+        "خرید: ۹۲٬۰۰۰ ریال",
+        "مانده: ۴۰۰٬۰۰۰ ریال",
+        "پذیرنده: نمونه",
+        "نام فروشگاه: نمونه",
+        "کد پایانه: ۰۱۲۳",
+        "شماره پایانه: 0123"
+      ],
+      "source": "variation",
+      "note": "Identical values after normalisation are not a conflict.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SADERAT",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 92000,
+        "balance": 400000,
+        "fee": null,
+        "unit": "rial",
+        "channel": "pos",
+        "account": null,
+        "counterparty": null,
+        "date": null,
+        "merchant": "نمونه",
+        "terminalId": "0123"
+      }
+    },
+    {
+      "id": "pos-bad-values",
+      "sender": "BankSaderat",
+      "body": [
+        "خرید: ۹۲٬۰۰۰ ریال",
+        "مانده: ۴۰۰٬۰۰۰ ریال",
+        "فروشگاه: ۱۲۳۴",
+        "شماره پایانه: 12-34"
+      ],
+      "source": "variation",
+      "note": "Numeric merchant IDs and incomplete terminal identifiers are not names or terminal IDs.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SADERAT",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 92000,
+        "balance": 400000,
+        "fee": null,
+        "unit": "rial",
+        "channel": "pos",
+        "account": null,
+        "counterparty": null,
+        "date": null
+      }
+    },
+    {
+      "id": "pos-inline-amount",
+      "sender": "BankSaderat",
+      "body": [
+        "پذیرنده: نمونه مبلغ: ۹۲٬۰۰۰ ریال",
+        "برداشت",
+        "مانده: ۴۰۰٬۰۰۰ ریال"
+      ],
+      "source": "variation",
+      "note": "Ambiguous undelimited prose must not swallow a financial field.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SADERAT",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 92000,
+        "balance": 400000,
+        "fee": null,
+        "unit": "rial",
+        "channel": "unknown",
+        "account": null,
+        "counterparty": null,
+        "date": null
+      }
+    },
+    {
+      "id": "pos-balance-only",
+      "sender": "BankSaderat",
+      "body": [
+        "پذیرنده: نمونه",
+        "شماره پایانه: 0000012",
+        "مانده: ۴۰۰٬۰۰۰ ریال"
+      ],
+      "source": "variation",
+      "note": "Balance notices do not get POS metadata.",
+      "expect": {
+        "kind": "balance",
+        "bank": "SADERAT",
+        "senderVerified": true,
+        "direction": null,
+        "amount": null,
+        "balance": 400000,
+        "fee": null,
+        "unit": "rial",
+        "channel": "unknown",
+        "account": null,
+        "counterparty": null,
+        "date": null
+      }
+    },
+    {
+      "id": "pos-otp",
+      "sender": "BankSaderat",
+      "body": [
+        "رمز پویا: ۱۲۳۴",
+        "فروشگاه: نمونه",
+        "خرید: ۹۲٬۰۰۰ ریال"
+      ],
+      "source": "variation",
+      "note": "POS metadata must never turn a purchase OTP into a movement.",
+      "expect": null
+    },
+    {
+      "id": "pos-metadata-only",
+      "sender": "BankSaderat",
+      "body": [
+        "پذیرنده: بازار خرید",
+        "شماره پایانه: ۰۱۲۳۴۵۶۷"
+      ],
+      "source": "variation",
+      "note": "A shop name and terminal are not evidence of a purchase.",
+      "expect": null
     }
   ]
 }
