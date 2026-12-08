@@ -1,0 +1,56 @@
+{
+  "name": "bank-sms-ir",
+  "version": "0.1.0",
+  "description": "Parse Iranian bank SMS (Mellat, Melli, Saderat, Saman, Blu, Pasargad...) into structured transactions. Offline, zero dependencies, browser + Node.",
+  "keywords": [
+    "iran",
+    "bank",
+    "sms",
+    "parser",
+    "persian",
+    "farsi",
+    "jalali",
+    "finance",
+    "expense-tracker"
+  ],
+  "homepage": "https://abolfazlrwm.github.io/bank-sms-ir",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Abolfazlrwm/bank-sms-ir.git",
+    "directory": "js"
+  },
+  "bugs": {
+    "url": "https://github.com/Abolfazlrwm/bank-sms-ir/issues"
+  },
+  "license": "MIT",
+  "author": "Abolfazl Ranjbaran",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.test.json --noEmit",
+    "test": "tsc -p tsconfig.test.json && node --test \".test-build/test/*.test.js\"",
+    "parity": "npm run build && node scripts/parity.mjs",
+    "prepublishOnly": "npm run build && npm test"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0"
+  }
+}

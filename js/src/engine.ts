@@ -1,0 +1,297 @@
+import { jalaliToGregorian } from "./jalali.js";
+import { normalize } from "./normalize.js";
+import {
+  ACCOUNT_LABELED,
+  ACCOUNT_REF,
+  BALANCE_LABEL,
+  CHANNELS,
+  DATE_PATTERNS,
+  DIRECTION_WORDS,
+  DOTTED_THOUSANDS,
+  EQUIVALENT,
+  FEE_LABEL,
+  INCOMING,
+  LAST_WORD,
+  MASK_RUN,
+  MONEY,
+  MONEY_LABEL,
+  NOT_ACCOUNT_BALANCE,
+  REJECT,
+  ROUTE_WORDS,
+  SLASH_REF,
+  TIME,
+  UNIT_AFTER,
+  URL,
+} from "./patterns.js";
+import { type Bank, bankByBody, bankBySender } from "./registry.js";
+import type { AccountRef, Channel, Direction, ParseOptions, ParsedSms, PrintedDate, Unit } from "./types.js";
+
+const BLANK = "\u0000";
+
+interface Money {
+  start: number;
+  value: number;
+  sign: string | undefined;
+  unit: Unit;
+  role: "amount" | "balance" | "fee";
+}
+
+const blank = (chars: string[], start: number, end: number): void => {
+  for (let i = start; i < end; i++) if (chars[i] !== "\n") chars[i] = BLANK;
+};
+const clean = (segment: string): string => segment.split(BLANK).join("");
+const validMonthDay = (month: number, day: number): boolean =>
+  month >= 1 && month <= 12 && day >= 1 && day <= (month <= 6 ? 31 : 30);
+const validTime = (hour: number, minute: number): boolean => hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59;
+const toInt = (value: string | undefined): number | null => (value === undefined ? null : Number.parseInt(value, 10));
+const pad = (value: number, width: number): string => String(value).padStart(width, "0");
+
+function gregorianOf(year: number | null, month: number | null, day: number | null): string | null {
+  if (year === null || month === null || day === null) return null;
+  const [gy, gm, gd] = jalaliToGregorian(year, month, day);
+  return `${pad(gy, 4)}-${pad(gm, 2)}-${pad(gd, 2)}`;
+}
+
+function extractDate(text: string, chars: string[]): PrintedDate | null {
+  let found: Omit<PrintedDate, "gregorian"> | null = null;
+  for (const [shape, pattern] of DATE_PATTERNS) {
+    for (const match of chars.join("").matchAll(pattern)) {
+      const g = match.slice(1) as (string | undefined)[];
+      let year: number | null;
+      let month: number;
+      let day: number;
+      let hour: string | undefined;
+      let minute: string | undefined;
+      let second: string | undefined;
+      if (shape === "ymd") {
+        year = Number(g[0]);
+        month = Number(g[1]);
+        day = Number(g[2]);
+        [hour, minute, second] = [g[3], g[4], g[5]];
+        if (year < 100) year += year <= 79 ? 1400 : 1300;
+      } else if (shape === "mmdd") {
+        year = null;
+        month = Number(g[0]);
+        day = Number(g[1]);
+        [hour, minute, second] = [g[2], g[3], undefined];
+      } else {
+        year = null;
+        month = Number(g[0]);
+        day = Number(g[1]);
+        [hour, minute, second] = [g[2], g[3], g[4]];
+      }
+      if (!validMonthDay(month, day)) continue;
+      if (hour !== undefined && !validTime(Number(hour), Number(minute))) {
+        hour = minute = second = undefined;
+      }
+      const start = match.index;
+      const end = start + match[0].length;
+      blank(chars, start, end);
+      if (found === null) {
+        found = {
+          raw: text.slice(start, end).trim(),
+          year,
+          month,
+          day,
+          hour: toInt(hour),
+          minute: toInt(minute),
+          second: toInt(second),
+        };
+      }
+    }
+  }
+  let timeMatch: RegExpExecArray | null = null;
+  for (const match of chars.join("").matchAll(TIME)) {
+    if (validTime(Number(match[1]), Number(match[2]))) {
+      blank(chars, match.index, match.index + match[0].length);
+      if (timeMatch === null) timeMatch = match as RegExpExecArray;
+    }
+  }
+  if (found === null && timeMatch === null) return null;
+  const date = found ?? { raw: "", year: null, month: null, day: null, hour: null, minute: null, second: null };
+  if (date.hour === null && timeMatch !== null) {
+    date.hour = Number(timeMatch[1]);
+    date.minute = Number(timeMatch[2]);
+    date.second = toInt(timeMatch[3]);
+    date.raw = `${date.raw} ${timeMatch[0]}`.trim();
+  }
+  return { ...date, gregorian: gregorianOf(date.year, date.month, date.day) };
+}
+
+function preposition(before: string): string | null {
+  const match = LAST_WORD.exec(clean(before));
+  return match && ["از", "به", "با"].includes(match[1] ?? "") ? (match[1] as string) : null;
+}
+
+const last4 = (number: string): string => (number.match(/[0-9*]/g) ?? []).slice(-4).join("");
+const symbolCount = (number: string, pattern: RegExp): number => (number.match(pattern) ?? []).length;
+
+function extractAccounts(chars: string[]): Array<[AccountRef, string | null]> {
+  const accounts: Array<[number, AccountRef, string | null]> = [];
+  let current = chars.join("");
+  for (const match of current.matchAll(ACCOUNT_LABELED)) {
+    const number = match[2] as string;
+    if (symbolCount(number, /[0-9*]/g) < 4) continue;
+    const kind = match[1] === "کارت" ? "card" : "account";
+    accounts.push([match.index, { kind, number, last4: last4(number) }, preposition(current.slice(0, match.index))]);
+    const [numberStart, numberEnd] = (match.indices as RegExpIndicesArray)[2] as [number, number];
+    blank(chars, numberStart, numberEnd);
+  }
+  current = chars.join("");
+  for (const match of current.matchAll(ACCOUNT_REF)) {
+    const number = match[0];
+    if (DOTTED_THOUSANDS.test(number) || symbolCount(number, /[0-9]/g) < 6) continue;
+    accounts.push([
+      match.index,
+      { kind: "account", number, last4: last4(number) },
+      preposition(current.slice(0, match.index)),
+    ]);
+    blank(chars, match.index, match.index + number.length);
+  }
+  current = chars.join("");
+  for (const pattern of [SLASH_REF, MASK_RUN]) {
+    for (const match of current.matchAll(pattern)) blank(chars, match.index, match.index + match[0].length);
+    current = chars.join("");
+  }
+  accounts.sort((a, b) => a[0] - b[0]);
+  return accounts.map(([, ref, prep]) => [ref, prep]);
+}
+
+function extractMoney(masked: string): Money[] {
+  const found: Money[] = [];
+  let previousEnd = 0;
+  for (const match of masked.matchAll(MONEY)) {
+    const start = match.index;
+    const end = start + match[0].length;
+    const lineStart = masked.lastIndexOf("\n", start - 1) + 1;
+    const before = clean(masked.slice(Math.max(lineStart, previousEnd), start));
+    const sign = match[1] ?? match[3];
+    const digits = match[2] as string;
+    const unitMatch = UNIT_AFTER.exec(masked.slice(end));
+    const unit: Unit = unitMatch ? (unitMatch[1] === "ریال" ? "rial" : "toman") : "none";
+    const grouped = digits.includes(",") || digits.includes(".");
+    if (!(grouped || unitMatch || sign || MONEY_LABEL.test(before))) continue;
+    previousEnd = end;
+    if (EQUIVALENT.test(before)) continue;
+    let role: Money["role"] = "amount";
+    const balanceLabel = BALANCE_LABEL.exec(before);
+    if (balanceLabel) {
+      if (NOT_ACCOUNT_BALANCE.test(balanceLabel[1] ?? "")) continue;
+      role = "balance";
+    } else if (FEE_LABEL.test(before)) {
+      role = "fee";
+    }
+    found.push({ start, value: Number(digits.replace(/[.,]/g, "")), sign, unit, role });
+  }
+  return found;
+}
+
+function directionOf(text: string, amount: Money): Direction | null {
+  if (amount.sign === "+") return "in";
+  if (amount.sign === "-") return "out";
+  const hits = [...text.matchAll(DIRECTION_WORDS)].map(
+    (m) => [m.index, INCOMING.has(m[0]) ? "in" : "out"] as [number, Direction],
+  );
+  const kinds = new Set(hits.map(([, kind]) => kind));
+  if (kinds.size === 1) return [...kinds][0] as Direction;
+  if (hits.length === 0) {
+    const route = ROUTE_WORDS.exec(text);
+    if (route === null) return null;
+    return route[1] === "از" ? "out" : "in";
+  }
+  const before = hits.filter(([position]) => position < amount.start).map(([, kind]) => kind);
+  return before.length > 0 ? (before[before.length - 1] as Direction) : (hits[0] as [number, Direction])[1];
+}
+
+function channelOf(text: string): Channel {
+  for (const [name, pattern] of CHANNELS) if (pattern.test(text)) return name as Channel;
+  return "unknown";
+}
+
+const rial = (money: Money, fallbackUnit: Unit = "none"): number => {
+  const unit = money.unit !== "none" ? money.unit : fallbackUnit;
+  return unit === "toman" ? money.value * 10 : money.value;
+};
+
+/**
+ * Parse one Iranian bank SMS.
+ *
+ * Returns `null` for anything that is not a completed transaction or balance notice
+ * (OTP codes, adverts, pending transfers) and, in strict mode, for unknown senders.
+ */
+export function parse(text: string, options: ParseOptions = {}): ParsedSms | null {
+  const { sender = null, strict = true } = options;
+  const normalized = normalize(text);
+  let bank: Bank | null;
+  let verified = false;
+  if (sender !== null && sender.trim() !== "") {
+    bank = bankBySender(sender);
+    verified = bank !== null;
+    if (bank === null) {
+      if (strict) return null;
+      bank = bankByBody(normalized);
+    }
+  } else {
+    bank = bankByBody(normalized);
+  }
+
+  if (REJECT.test(normalized)) return null;
+
+  // UTF-16 code units, so array indices line up with RegExp match indices.
+  const chars = normalized.split("");
+  for (const match of normalized.matchAll(URL)) blank(chars, match.index, match.index + match[0].length);
+  const date = extractDate(normalized, chars);
+  const accounts = extractAccounts(chars);
+  const money = extractMoney(chars.join(""));
+
+  let amounts = money.filter((m) => m.role === "amount");
+  let fees = money.filter((m) => m.role === "fee");
+  const balances = money.filter((m) => m.role === "balance");
+  if (amounts.length === 0 && fees.length > 0) {
+    amounts = fees.slice(0, 1);
+    fees = fees.slice(1);
+  }
+
+  let amount: Money | null = amounts[0] ?? null;
+  let direction = amount ? directionOf(normalized, amount) : null;
+  const balanceMoney = balances[0] ?? null;
+
+  let kind: ParsedSms["kind"];
+  let unit: Unit;
+  if (amount !== null && direction !== null) {
+    kind = "transaction";
+    unit = amount.unit;
+  } else if (balanceMoney !== null) {
+    kind = "balance";
+    amount = null;
+    direction = null;
+    fees = [];
+    unit = balanceMoney.unit;
+  } else {
+    return null;
+  }
+
+  let own: AccountRef | null = null;
+  let counterparty: AccountRef | null = null;
+  for (const [ref, prep] of accounts) {
+    const isCounterparty = (prep === "از" && direction === "in") || (prep === "به" && direction === "out");
+    if (isCounterparty && counterparty === null) counterparty = ref;
+    else if (!isCounterparty && own === null) own = ref;
+  }
+
+  return {
+    kind,
+    bank: bank ? bank.id : null,
+    bankName: bank ? bank.fa : null,
+    senderVerified: verified,
+    direction,
+    amount: amount ? rial(amount) : null,
+    balance: balanceMoney ? rial(balanceMoney, amount ? amount.unit : "none") : null,
+    fee: fees[0] ? rial(fees[0]) : null,
+    unit,
+    channel: kind === "transaction" ? channelOf(normalized) : "unknown",
+    account: own,
+    counterparty,
+    date,
+  };
+}
