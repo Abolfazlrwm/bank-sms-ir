@@ -1,0 +1,410 @@
+"""The parser: one bank SMS in, one structured :class:`ParsedSms` (or ``None``) out.
+
+The algorithm is deliberately bank-agnostic. Rather than one regex per bank, it reads the
+vocabulary every Iranian bank shares (برداشت / واریز / مانده / حساب / کارت ...) and
+removes everything that only *looks* like money first: dates, times, account numbers,
+masked runs and links. What is left are money candidates, which are classified by the
+label right in front of them. Every rule here is mirrored 1:1 in the TypeScript port and
+both are checked against the same golden corpus in ``spec/corpus``.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from typing import Any, Optional
+
+from .jalali import jalali_to_gregorian
+from .normalize import normalize
+from .registry import Bank, bank_by_body, bank_by_sender
+
+LETTER = "A-Za-z\u0621-\u064a\u0671-\u06d3\u06fa-\u06ff"
+BLANK = "\x00"
+
+# Messages that carry a figure but are not a completed transaction.
+# «رمز» must be a whole word: it also hides inside «کارمزد» (fee).
+REJECT = re.compile(f"(?<![{LETTER}])رمز(?![{LETTER}])|یکبار مصرف|یک بار مصرف|کد تایید|کد تأیید|در حال بررسی|در انتظار")
+
+URL = re.compile(r"https?://\S+")
+TIME_TAIL = r"(?:[ ]*[-_]?[ ]*([0-9]{1,2}):([0-9]{2})(?::([0-9]{2}))?(?![0-9:]))?"
+DATE_PATTERNS = (
+    ("ymd", re.compile(r"(?<![0-9/])([0-9]{4}|[0-9]{2})/([0-9]{1,2})/([0-9]{1,2})(?![0-9/])" + TIME_TAIL)),
+    ("ymd", re.compile(r"(?<![0-9.])(1[34][0-9]{2})\.([0-9]{1,2})\.([0-9]{1,2})(?![0-9.])" + TIME_TAIL)),
+    ("mmdd", re.compile(r"(?<![0-9])([0-9]{2})([0-9]{2})[ ]*-[ ]*([0-9]{1,2}):([0-9]{2})(?![0-9:])")),
+    ("md", re.compile(r"(?<![0-9/])([0-9]{1,2})/([0-9]{1,2})(?![0-9/])" + TIME_TAIL)),
+)
+TIME = re.compile(r"(?<![0-9:])([0-9]{1,2}):([0-9]{2})(?::([0-9]{2}))?(?![0-9:])")
+
+ACCOUNT_LABELED = re.compile(
+    f"(?<![{LETTER}])(حساب|سپرده|کارت)[ ]*:?[ ]*([0-9*]+(?:[-.][0-9*]+)*)(?![0-9*,]|[ ]*(?:ریال|تومان))"
+)
+ACCOUNT_REF = re.compile(r"(?<![0-9*,.\-])[0-9*]+(?:[-.][0-9*]+){2,}(?![0-9*,])")
+DOTTED_THOUSANDS = re.compile(r"[0-9]{1,3}(?:\.[0-9]{3})+")
+SLASH_REF = re.compile(r"(?<![0-9*])[0-9*]+(?:/[0-9*]+)+(?![0-9*])")
+MASK_RUN = re.compile(r"\*{2,}")
+LAST_WORD = re.compile(f"([{LETTER}\u200c]+)[^{LETTER}0-9]*$")
+
+MONEY = re.compile(
+    r"(?<![0-9A-Za-z.,])([+-])?([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,3}(?:\.[0-9]{3})+|[0-9]+)(?![0-9])([+-](?![0-9]))?"
+)
+UNIT_AFTER = re.compile(r"^[ ]*(ریال|تومان)")
+MONEY_LABEL = re.compile("(?:مبلغ|مانده|موجودی|برداشت|واریز|سود|پایا|ساتنا|انتقال|خرید|کارمزد)[ :]*$")
+EQUIVALENT = re.compile("(?:معادل|برابر)[^0-9\n]{0,6}$")
+BALANCE_LABEL = re.compile(f"(?:مانده|موجودی)(?![{LETTER}])([^0-9\n]{{0,40}})$")
+NOT_ACCOUNT_BALANCE = re.compile("کیف|بدهی|وام|تسهیلات|قسط|اعتبار")
+FEE_LABEL = re.compile("کارمزد[^0-9\n]{0,12}$")
+
+DIRECTION_WORDS = re.compile("بازپرداخت|واریز|نشست|دریافت|سود|عودت|برگشت|ابطال|برداشت|پرید|خرید|پرداخت|کارمزد|خودپرداز")
+INCOMING = frozenset({"بازپرداخت", "واریز", "نشست", "دریافت", "سود", "عودت", "برگشت", "ابطال"})
+# Weaker evidence, used only when no direction word is present: "from (our) account" vs "to account".
+ROUTE_WORDS = re.compile("(از|به)[ ]+(?:حساب|کارت|سپرده)")
+
+CHANNELS = (
+    ("fee", re.compile("کارمزد")),
+    ("refund", re.compile("ابطال|عودت|برگشت")),
+    ("interest", re.compile(f"سود(?![{LETTER}])")),
+    ("atm", re.compile("خودپرداز")),
+    ("pos", re.compile(f"پایانه فروش|خرید|کارتخوان|پوز(?![{LETTER}])")),
+    ("satna", re.compile("ساتنا")),
+    ("paya", re.compile(f"پایا(?![{LETTER}])")),
+    ("card_to_card", re.compile("کارت به کارت")),
+    ("transfer", re.compile("انتقال|حواله")),
+)
+
+
+@dataclass(frozen=True)
+class AccountRef:
+    kind: str  # "account" | "card"
+    number: str
+    last4: str
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"kind": self.kind, "number": self.number, "last4": self.last4}
+
+
+@dataclass(frozen=True)
+class PrintedDate:
+    raw: str
+    year: Optional[int]
+    month: Optional[int]
+    day: Optional[int]
+    hour: Optional[int]
+    minute: Optional[int]
+    second: Optional[int]
+
+    @property
+    def gregorian(self) -> Optional[str]:
+        if self.year is None or self.month is None or self.day is None:
+            return None
+        gy, gm, gd = jalali_to_gregorian(self.year, self.month, self.day)
+        return f"{gy:04d}-{gm:02d}-{gd:02d}"
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "raw": self.raw,
+            "year": self.year,
+            "month": self.month,
+            "day": self.day,
+            "hour": self.hour,
+            "minute": self.minute,
+            "second": self.second,
+            "gregorian": self.gregorian,
+        }
+
+
+@dataclass(frozen=True)
+class ParsedSms:
+    """A parsed bank message. Amounts are always in Rial."""
+
+    kind: str  # "transaction" | "balance"
+    bank: Optional[str]
+    bank_name: Optional[str]
+    sender_verified: bool
+    direction: Optional[str]  # "in" | "out" | None for balance-only messages
+    amount: Optional[int]
+    balance: Optional[int]
+    fee: Optional[int]
+    unit: str  # unit printed next to the amount: "rial" | "toman" | "none"
+    channel: str
+    account: Optional[AccountRef]
+    counterparty: Optional[AccountRef]
+    date: Optional[PrintedDate]
+
+    def to_dict(self) -> dict[str, Any]:
+        """The canonical, language-independent JSON shape (see spec/SPEC.md)."""
+        return {
+            "kind": self.kind,
+            "bank": self.bank,
+            "bankName": self.bank_name,
+            "senderVerified": self.sender_verified,
+            "direction": self.direction,
+            "amount": self.amount,
+            "balance": self.balance,
+            "fee": self.fee,
+            "unit": self.unit,
+            "channel": self.channel,
+            "account": self.account.to_dict() if self.account else None,
+            "counterparty": self.counterparty.to_dict() if self.counterparty else None,
+            "date": self.date.to_dict() if self.date else None,
+        }
+
+
+@dataclass
+class _Money:
+    start: int
+    value: int
+    sign: Optional[str]
+    unit: str
+    role: str  # "amount" | "balance" | "fee"
+
+
+def _blank(chars: list[str], start: int, end: int) -> None:
+    for i in range(start, end):
+        if chars[i] != "\n":
+            chars[i] = BLANK
+
+
+def _clean(segment: str) -> str:
+    return segment.replace(BLANK, "")
+
+
+def _valid_md(month: int, day: int) -> bool:
+    return 1 <= month <= 12 and 1 <= day <= (31 if month <= 6 else 30)
+
+
+def _valid_time(hour: int, minute: int) -> bool:
+    return 0 <= hour <= 23 and 0 <= minute <= 59
+
+
+def _to_int(value: Optional[str]) -> Optional[int]:
+    return int(value) if value is not None else None
+
+
+def _extract_date(text: str, chars: list[str]) -> Optional[PrintedDate]:
+    found: Optional[dict[str, Any]] = None
+    for shape, pattern in DATE_PATTERNS:
+        for match in pattern.finditer("".join(chars)):
+            groups = match.groups()
+            if shape == "ymd":
+                year, month, day = int(groups[0]), int(groups[1]), int(groups[2])
+                hour, minute, second = groups[3], groups[4], groups[5]
+                if year < 100:
+                    year += 1400 if year <= 79 else 1300
+            elif shape == "mmdd":
+                year, month, day = None, int(groups[0]), int(groups[1])
+                hour, minute, second = groups[2], groups[3], None
+            else:
+                year, month, day = None, int(groups[0]), int(groups[1])
+                hour, minute, second = groups[2], groups[3], groups[4]
+            if not _valid_md(month, day):
+                continue
+            if hour is not None and not _valid_time(int(hour), int(minute)):
+                hour = minute = second = None
+            _blank(chars, match.start(), match.end())
+            if found is None:
+                found = {
+                    "raw": text[match.start() : match.end()].strip(),
+                    "year": year,
+                    "month": month,
+                    "day": day,
+                    "hour": _to_int(hour),
+                    "minute": _to_int(minute),
+                    "second": _to_int(second),
+                }
+    time_match = None
+    for match in TIME.finditer("".join(chars)):
+        if _valid_time(int(match.group(1)), int(match.group(2))):
+            _blank(chars, match.start(), match.end())
+            if time_match is None:
+                time_match = match
+    if found is None and time_match is None:
+        return None
+    if found is None:
+        found = {"raw": "", "year": None, "month": None, "day": None, "hour": None, "minute": None, "second": None}
+    if found["hour"] is None and time_match is not None:
+        found["hour"] = int(time_match.group(1))
+        found["minute"] = int(time_match.group(2))
+        found["second"] = _to_int(time_match.group(3))
+        found["raw"] = (found["raw"] + " " + time_match.group(0)).strip()
+    return PrintedDate(**found)
+
+
+def _preposition(before: str) -> Optional[str]:
+    match = LAST_WORD.search(_clean(before))
+    if match and match.group(1) in ("از", "به", "با"):
+        return match.group(1)
+    return None
+
+
+def _last4(number: str) -> str:
+    symbols = [ch for ch in number if ch.isdigit() or ch == "*"]
+    return "".join(symbols[-4:])
+
+
+def _extract_accounts(chars: list[str]) -> list[tuple[AccountRef, Optional[str]]]:
+    accounts: list[tuple[int, AccountRef, Optional[str]]] = []
+    current = "".join(chars)
+    for match in ACCOUNT_LABELED.finditer(current):
+        number = match.group(2)
+        if sum(1 for ch in number if ch.isdigit() or ch == "*") < 4:
+            continue
+        kind = "card" if match.group(1) == "کارت" else "account"
+        accounts.append(
+            (match.start(), AccountRef(kind, number, _last4(number)), _preposition(current[: match.start()]))
+        )
+        _blank(chars, match.start(2), match.end(2))
+    current = "".join(chars)
+    for match in ACCOUNT_REF.finditer(current):
+        number = match.group(0)
+        if DOTTED_THOUSANDS.fullmatch(number) or sum(1 for ch in number if ch.isdigit()) < 6:
+            continue
+        accounts.append(
+            (match.start(), AccountRef("account", number, _last4(number)), _preposition(current[: match.start()]))
+        )
+        _blank(chars, match.start(), match.end())
+    current = "".join(chars)
+    for pattern in (SLASH_REF, MASK_RUN):
+        for match in pattern.finditer(current):
+            _blank(chars, match.start(), match.end())
+        current = "".join(chars)
+    accounts.sort(key=lambda item: item[0])
+    return [(ref, prep) for _, ref, prep in accounts]
+
+
+def _extract_money(masked: str) -> list[_Money]:
+    found: list[_Money] = []
+    previous_end = 0
+    for match in MONEY.finditer(masked):
+        start, end = match.start(), match.end()
+        line_start = masked.rfind("\n", 0, start) + 1
+        before = _clean(masked[max(line_start, previous_end) : start])
+        sign = match.group(1) or match.group(3)
+        digits = match.group(2)
+        unit_match = UNIT_AFTER.match(masked[end:])
+        unit = {"ریال": "rial", "تومان": "toman"}[unit_match.group(1)] if unit_match else "none"
+        grouped = "," in digits or "." in digits
+        if not (grouped or unit_match or sign or MONEY_LABEL.search(before)):
+            continue
+        previous_end = end
+        if EQUIVALENT.search(before):
+            continue
+        role = "amount"
+        balance_label = BALANCE_LABEL.search(before)
+        if balance_label:
+            if NOT_ACCOUNT_BALANCE.search(balance_label.group(1)):
+                continue
+            role = "balance"
+        elif FEE_LABEL.search(before):
+            role = "fee"
+        value = int(digits.replace(",", "").replace(".", ""))
+        found.append(_Money(start, value, sign, unit, role))
+    return found
+
+
+def _direction(text: str, amount: _Money) -> Optional[str]:
+    if amount.sign == "+":
+        return "in"
+    if amount.sign == "-":
+        return "out"
+    hits = [(m.start(), "in" if m.group(0) in INCOMING else "out") for m in DIRECTION_WORDS.finditer(text)]
+    kinds = {kind for _, kind in hits}
+    if len(kinds) == 1:
+        return kinds.pop()
+    if not hits:
+        route = ROUTE_WORDS.search(text)
+        if route is None:
+            return None
+        return "out" if route.group(1) == "از" else "in"
+    before = [kind for position, kind in hits if position < amount.start]
+    return before[-1] if before else hits[0][1]
+
+
+def _channel(text: str) -> str:
+    for name, pattern in CHANNELS:
+        if pattern.search(text):
+            return name
+    return "unknown"
+
+
+def _rial(money: _Money, fallback_unit: str = "none") -> int:
+    unit = money.unit if money.unit != "none" else fallback_unit
+    return money.value * 10 if unit == "toman" else money.value
+
+
+def parse(text: str, sender: Optional[str] = None, *, strict: bool = True) -> Optional[ParsedSms]:
+    """Parse one bank SMS.
+
+    :param text: the message body, exactly as received (any digits, any yeh/kaf).
+    :param sender: the sender ID (``"B.Pasargad"``, ``"+989999987641"``...). When given and
+        ``strict`` is true, a sender that is not a known bank yields ``None`` - this is what
+        stops a stranger from forging a bank-looking message.
+    :param strict: set to ``False`` to fall back to recognising the bank from the body text.
+    :returns: a :class:`ParsedSms`, or ``None`` when the message is not a completed
+        transaction or balance notice (OTP codes, adverts, pending transfers...).
+    """
+    normalized = normalize(text)
+    bank: Optional[Bank] = None
+    verified = False
+    if sender is not None and sender.strip():
+        bank = bank_by_sender(sender)
+        verified = bank is not None
+        if bank is None:
+            if strict:
+                return None
+            bank = bank_by_body(normalized)
+    else:
+        bank = bank_by_body(normalized)
+
+    if REJECT.search(normalized):
+        return None
+
+    chars = list(normalized)
+    for match in URL.finditer(normalized):
+        _blank(chars, match.start(), match.end())
+    date = _extract_date(normalized, chars)
+    accounts = _extract_accounts(chars)
+    money = _extract_money("".join(chars))
+
+    amounts = [m for m in money if m.role == "amount"]
+    fees = [m for m in money if m.role == "fee"]
+    balances = [m for m in money if m.role == "balance"]
+    if not amounts and fees:
+        amounts, fees = fees[:1], fees[1:]
+
+    amount = amounts[0] if amounts else None
+    direction = _direction(normalized, amount) if amount else None
+    balance_money = balances[0] if balances else None
+
+    if amount is not None and direction is not None:
+        kind = "transaction"
+        unit = amount.unit
+    elif balance_money is not None:
+        kind, amount, direction, fees = "balance", None, None, []
+        unit = balance_money.unit
+    else:
+        return None
+
+    own: Optional[AccountRef] = None
+    counterparty: Optional[AccountRef] = None
+    for ref, preposition in accounts:
+        is_counterparty = (preposition == "از" and direction == "in") or (preposition == "به" and direction == "out")
+        if is_counterparty and counterparty is None:
+            counterparty = ref
+        elif not is_counterparty and own is None:
+            own = ref
+
+    return ParsedSms(
+        kind=kind,
+        bank=bank.id if bank else None,
+        bank_name=bank.fa if bank else None,
+        sender_verified=verified,
+        direction=direction,
+        amount=_rial(amount) if amount else None,
+        balance=_rial(balance_money, amount.unit if amount else "none") if balance_money else None,
+        fee=_rial(fees[0]) if fees else None,
+        unit=unit,
+        channel=_channel(normalized) if kind == "transaction" else "unknown",
+        account=own,
+        counterparty=counterparty,
+        date=date,
+    )

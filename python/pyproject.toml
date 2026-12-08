@@ -1,0 +1,59 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "bank-sms-ir"
+version = "0.1.0"
+description = "Parse Iranian bank SMS (Mellat, Melli, Saderat, Saman, Blu, Pasargad...) into structured transactions. Offline, zero dependencies."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Abolfazl Ranjbaran" }]
+keywords = ["iran", "bank", "sms", "parser", "persian", "farsi", "jalali", "finance", "expense-tracker"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Natural Language :: Persian",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Office/Business :: Financial",
+    "Topic :: Text Processing :: Linguistic",
+    "Typing :: Typed",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/Abolfazlrwm/bank-sms-ir"
+Demo = "https://abolfazlrwm.github.io/bank-sms-ir"
+Issues = "https://github.com/Abolfazlrwm/bank-sms-ir/issues"
+Changelog = "https://github.com/Abolfazlrwm/bank-sms-ir/blob/main/CHANGELOG.md"
+
+[project.scripts]
+bank-sms-ir = "bank_sms_ir.cli:main"
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-cov>=5", "ruff>=0.6", "mypy>=1.10"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/bank_sms_ir"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py39"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+# Line length is owned by `ruff format`; long regex literals are left intact.
+ignore = ["E501", "UP007", "UP045"]
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+files = ["src/bank_sms_ir"]
