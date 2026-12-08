@@ -7,7 +7,7 @@ Offline · zero dependencies · Python **and** TypeScript from one spec and one 
 
 [![CI](https://github.com/Abolfazlrwm/bank-sms-ir/actions/workflows/ci.yml/badge.svg)](https://github.com/Abolfazlrwm/bank-sms-ir/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Abolfazlrwm/bank-sms-ir?sort=semver)](https://github.com/Abolfazlrwm/bank-sms-ir/releases)
-[![Python](https://img.shields.io/badge/python-3.9%E2%80%933.13-3776ab)](python/)
+[![Python](https://img.shields.io/badge/python-3.10%E2%80%933.14-3776ab)](python/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-zero%20deps-3178c6)](js/)
 [![Demo](https://img.shields.io/badge/demo-live-38bdf8)](https://abolfazlrwm.github.io/bank-sms-ir)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
@@ -53,7 +53,7 @@ two-digit years, masked balances, `پرید` / `نشست` instead of «withdrawa
 ## Install
 
 ```bash
-pip install bank-sms-ir      # Python ≥ 3.9
+pip install bank-sms-ir      # Python ≥ 3.10
 npm  install bank-sms-ir     # Node ≥ 18 / any modern browser
 ```
 

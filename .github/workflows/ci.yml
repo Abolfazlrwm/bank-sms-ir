@@ -29,10 +29,10 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest]
-        python: ["3.9", "3.10", "3.11", "3.12", "3.13"]
+        python: ["3.10", "3.11", "3.12", "3.13", "3.14"]
         include:
           - os: windows-latest
-            python: "3.13"
+            python: "3.14"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -42,11 +42,12 @@ jobs:
           cache-dependency-path: python/pyproject.toml
       - run: pip install -e "python[dev]"
       - name: Lint
-        if: matrix.python == '3.13' && matrix.os == 'ubuntu-latest'
+        if: matrix.python == '3.14' && matrix.os == 'ubuntu-latest'
+        working-directory: python
         run: |
-          ruff check python
-          ruff format --check python
-          mypy --config-file python/pyproject.toml
+          ruff check .
+          ruff format --check .
+          mypy
       - run: pytest python --cov=bank_sms_ir --cov-report=term-missing
 
   typescript:
