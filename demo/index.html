@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>bank-sms-ir · پارسر پیامک بانک‌های ایران</title>
+    <meta name="description" content="پیامک بانکی را بچسبانید و تراکنش ساخت‌یافته بگیرید — کاملاً در مرورگر، بدون ارسال داده. Parse Iranian bank SMS in your browser." />
+    <meta property="og:title" content="bank-sms-ir — Iranian bank SMS parser" />
+    <meta property="og:description" content="Offline parser for Iranian bank SMS. Python + TypeScript, one spec, one golden corpus." />
+    <meta name="theme-color" content="#0f172a" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💳</text></svg>" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" />
+  </head>
+  <body>
+    <header class="hero">
+      <div class="wrap">
+        <div class="brand">
+          <span class="logo">💳</span>
+          <div>
+            <h1>پارسر پیامک بانکی</h1>
+            <p class="sub" dir="ltr">bank-sms-ir · Iranian bank SMS → structured transactions</p>
+          </div>
+        </div>
+        <nav>
+          <a class="btn ghost" href="https://github.com/Abolfazlrwm/bank-sms-ir" target="_blank" rel="noopener">⭐ GitHub</a>
+        </nav>
+      </div>
+      <div class="wrap pills">
+        <span class="pill">🔒 همه‌چیز داخل مرورگر شما — هیچ داده‌ای ارسال نمی‌شود</span>
+        <span class="pill" id="bank-count"></span>
+        <span class="pill">Python + TypeScript · یک مشخصه، یک مجموعه تست</span>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-tab="parse" role="tab">تحلیل پیامک</button>
+        <button class="tab" data-tab="anon" role="tab">ناشناس‌سازی و ارسال نمونه</button>
+      </div>
+
+      <section id="tab-parse" class="grid">
+        <div class="card">
+          <h2>پیامک</h2>
+          <div class="samples" id="samples"></div>
+          <label class="field">
+            <span>فرستنده (اختیاری)</span>
+            <input id="sender" list="senders" dir="ltr" placeholder="مثلاً B.Pasargad یا 0999 998 7641" autocomplete="off" />
+            <datalist id="senders"></datalist>
+          </label>
+          <label class="field">
+            <span>متن پیامک</span>
+            <textarea id="sms" rows="9" placeholder="متن پیامک بانک را اینجا بچسبانید…"></textarea>
+          </label>
+          <label class="check">
+            <input type="checkbox" id="strict" checked />
+            <span>حالت سخت‌گیرانه: فرستنده‌ی ناشناس رد شود</span>
+          </label>
+        </div>
+
+        <div class="card result" id="result">
+          <h2>نتیجه</h2>
+          <div id="summary"></div>
+          <details>
+            <summary>JSON</summary>
+            <pre id="json" dir="ltr"></pre>
+          </details>
+        </div>
+      </section>
+
+      <section id="tab-anon" class="grid hidden">
+        <div class="card">
+          <h2>پیامک واقعی شما</h2>
+          <p class="muted">
+            بانک شما پشتیبانی نمی‌شود یا اشتباه خوانده شد؟ پیامک را اینجا بچسبانید. همه‌ی ارقام (مبلغ، مانده، شماره حساب و کارت)
+            به‌صورت تصادفی عوض می‌شوند، نام‌ها و لینک‌ها حذف می‌شوند و فقط شکل پیام می‌ماند. این کار هم در مرورگر خودتان انجام می‌شود.
+          </p>
+          <label class="field">
+            <span>فرستنده</span>
+            <input id="anon-sender" dir="ltr" placeholder="شماره یا عنوان فرستنده" />
+          </label>
+          <label class="field">
+            <span>متن پیامک</span>
+            <textarea id="anon-input" rows="8"></textarea>
+          </label>
+        </div>
+        <div class="card">
+          <h2>نسخه‌ی ناشناس</h2>
+          <pre id="anon-output" class="anon"></pre>
+          <p class="warn">⚠️ قبل از ارسال، متن را یک بار نگاه کنید که هیچ اطلاع شخصی در آن نمانده باشد.</p>
+          <div class="row">
+            <button class="btn" id="anon-copy">کپی</button>
+            <a class="btn primary" id="anon-issue" target="_blank" rel="noopener">ارسال به‌عنوان نمونه در GitHub</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="card install">
+        <h2>استفاده در کد</h2>
+        <div class="code-grid" dir="ltr">
+          <pre><code>pip install bank-sms-ir
+
+from bank_sms_ir import parse
+tx = parse(sms, sender="B.Pasargad")
+tx.direction, tx.amount, tx.balance</code></pre>
+          <pre><code>npm i bank-sms-ir
+
+import { parse } from "bank-sms-ir";
+const tx = parse(sms, { sender: "B.Pasargad" });
+tx?.direction, tx?.amount, tx?.balance</code></pre>
+        </div>
+      </section>
+    </main>
+
+    <footer class="wrap">
+      <span>MIT · ساخته‌شده توسط <a href="https://github.com/Abolfazlrwm" target="_blank" rel="noopener">Abolfazl Ranjbaran</a></span>
+      <span id="version" dir="ltr"></span>
+    </footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
