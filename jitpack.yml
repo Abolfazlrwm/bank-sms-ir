@@ -1,5 +1,5 @@
 # JitPack builds the Kotlin/JVM library from the kotlin/ directory:
-#   implementation("com.github.Abolfazlrwm:bank-sms-ir:v0.2.0")
+#   implementation("com.github.Abolfazlrwm:bank-sms-ir:v0.3.0")
 jdk:
   - openjdk17
 install:

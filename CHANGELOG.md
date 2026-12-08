@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-08
+
+### Added
+- Optional `merchant` and `terminalId` fields in all three parsers. Explicit labels only; leading zeroes in terminal IDs are retained. OTPs stay rejected and balance notices have no POS metadata.
+- A Persian demo example and nine synthetic regression cases; the differential suite now compares 1,770 inputs.
+
 ## [0.2.0] - 2026-12-08
 
 ### Added
@@ -27,6 +33,7 @@ All notable changes to this project are documented here. The format follows
 - Golden corpus of 50 cases and a Python ⇄ TypeScript differential test over 1,500 inputs.
 - Persian web playground with an in-browser anonymiser and one-click sample submission.
 
-[Unreleased]: https://github.com/Abolfazlrwm/bank-sms-ir/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/Abolfazlrwm/bank-sms-ir/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/Abolfazlrwm/bank-sms-ir/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Abolfazlrwm/bank-sms-ir/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Abolfazlrwm/bank-sms-ir/releases/tag/v0.1.0
