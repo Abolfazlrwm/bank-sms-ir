@@ -47,7 +47,7 @@ two-digit years, masked balances, `پرید` / `نشست` instead of «withdrawa
 - **Rejects what is not a transaction.** OTPs, dynamic passwords that *name an amount*, pending transfers,
   wallet promos, adverts (`موجودیت` is not `موجودی`).
 - **Three implementations, proven identical.** Python, TypeScript and Kotlin share `spec/banks.json` and the golden corpus;
-  CI runs a differential test over **1,500 inputs** (corpus × 10 mutations × 3 sender modes) and requires identical output.
+  CI runs a differential test over **1,770 inputs** (corpus × 10 mutations × 3 sender modes) and requires identical output.
 - **Privacy tooling built in.** `anonymize()` randomises every figure while keeping the message's exact shape,
   so users can contribute real formats without leaking anything.
 - **Runs anywhere.** Android (Kotlin), Node, browsers, servers. The demo parses entirely in your browser.
@@ -61,7 +61,7 @@ npm  install bank-sms-ir     # Node ≥ 18 / any modern browser
 
 ```kotlin
 // Android / JVM — settings.gradle.kts: repositories { maven("https://jitpack.io") }
-implementation("com.github.Abolfazlrwm:bank-sms-ir:v0.2.0")
+implementation("com.github.Abolfazlrwm:bank-sms-ir:v0.3.0")
 ```
 
 > Until the first registry publish you can install straight from the release assets or the repo:
@@ -130,6 +130,7 @@ $ bank-sms-ir banks
 | `unit` | `"rial" \| "toman" \| "none"` | what was printed |
 | `channel` | `pos atm paya satna card_to_card transfer interest fee refund unknown` | |
 | `account`, `counterparty` | `{kind, number, last4} \| null` | `از`/`به` decide which side is yours |
+| `merchant`, `terminalId` | `string \| null` | explicitly labelled shop name and terminal ID; leading zeroes preserved |
 | `date` | Jalali parts + `gregorian` | two-digit and missing years handled |
 
 Full contract: [`spec/SPEC.md`](spec/SPEC.md).
@@ -182,7 +183,7 @@ Full contract: [`spec/SPEC.md`](spec/SPEC.md).
 
 ```text
 spec/         banks.json (single source of truth) · corpus/*.json (golden cases) · SPEC.md
-python/       reference implementation · CLI · pytest (88 tests, 95% coverage) · mypy --strict
+python/       reference implementation · CLI · pytest (shared corpus + unit tests) · mypy --strict
 js/           TypeScript port · node:test · zero runtime dependencies
 kotlin/       Kotlin/JVM port for Android · kotlin.test · JitPack
 demo/         Vite playground deployed to GitHub Pages / Vercel (parses in the browser)
@@ -193,7 +194,8 @@ tools/        sync_data.py (spec → packages) · parity.py (Python ⇄ TypeScri
 
 - [x] Kotlin/JVM port for Android (same corpus, same parity test)
 - [ ] More banks: Tejarat, Sepah, Parsian, Maskan, Keshavarzi samples wanted
-- [ ] Merchant / terminal extraction and category hints
+- [x] Explicit merchant names and terminal IDs
+- [ ] Merchant category hints
 - [ ] Publish to PyPI and npm
 - [ ] **[Hesab](https://github.com/Abolfazlrwm/hesab)** — an offline Android expense tracker built on this library (no INTERNET permission)
 

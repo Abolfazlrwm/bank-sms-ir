@@ -105,6 +105,8 @@ function render(): void {
       <dt>نوع</dt><dd>${CHANNEL_FA[result.channel] ?? result.channel}</dd>
       <dt>حساب شما</dt><dd>${accountText(result.account)}</dd>
       <dt>طرف مقابل</dt><dd>${accountText(result.counterparty)}</dd>
+      ${result.merchant ? `<dt>پذیرنده</dt><dd>${escapeHtml(result.merchant)}</dd>` : ""}
+      ${result.terminalId ? `<dt>شمارهٔ پایانه</dt><dd dir="ltr">${escapeHtml(result.terminalId)}</dd>` : ""}
       <dt>زمان</dt><dd>${dateText(result)}</dd>
       <dt>واحد چاپ‌شده</dt><dd>${UNIT_FA[result.unit] ?? result.unit}</dd>
     </dl>
@@ -125,7 +127,9 @@ function setupSamples(): void {
     const button = document.createElement("button");
     button.className = "chip";
     const bank = banks().find((b) => b.senders.includes(item.sender));
-    button.textContent = item.id.startsWith("rejected") ? "رمز پویا (رد می‌شود)" : (bank?.fa ?? item.id);
+    button.textContent = item.id.startsWith("pos-")
+      ? "خرید با نام فروشگاه"
+      : item.id.startsWith("rejected") ? "رمز پویا (رد می‌شود)" : (bank?.fa ?? item.id);
     button.addEventListener("click", () => {
       smsInput.value = item.body.join("\n");
       senderInput.value = item.sender;

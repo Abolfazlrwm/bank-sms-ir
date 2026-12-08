@@ -32,6 +32,8 @@ Anyone can send an SMS whose body *looks* like a bank message.
   "channel": "fee" | "refund" | "interest" | "atm" | "pos" | "satna" | "paya" | "card_to_card" | "transfer" | "unknown",
   "account":      { "kind": "account" | "card", "number": "841-800-2203117-1", "last4": "1171" } | null,
   "counterparty": { … } | null,
+  "merchant": "کتاب‌فروشی نمونه" | null,   // explicitly labelled, not inferred from text
+  "terminalId": "000719" | null,           // ASCII digits; leading zeroes preserved
   "date": { "raw": "05/06/14-09:41", "year": 1405, "month": 6, "day": 14,
             "hour": 9, "minute": 41, "second": null, "gregorian": "2026-09-05" } | null
 }
@@ -39,6 +41,12 @@ Anyone can send an SMS whose body *looks* like a bank message.
 
 `null` is returned for everything that is not a completed transaction or balance notice:
 OTP / dynamic passwords (`رمز`), pending transfers (`در حال بررسی`), adverts, text without money.
+
+**POS fields.** Transactions may carry a colon-labelled `پذیرنده` / `نام پذیرنده` / `فروشگاه` / `نام فروشگاه`,
+with a short Persian or Latin name, and `شماره پایانه` / `شناسه پایانه` / `کد پایانه`, with 4–12 digits.
+Each must occupy its own line or a segment delimited by `؛`, `;` or `|`. Conflicting labels return `null`
+for that field. Neither field makes a message a transaction; both are `null` for balance-only notices.
+They describe what the SMS says, not who actually processed a payment. Fixtures are synthetic variants.
 
 ## 3. Algorithm (bank-agnostic)
 

@@ -64,4 +64,6 @@ public data class ParsedSms(
     val account: AccountRef?,
     val counterparty: AccountRef?,
     val date: PrintedDate?,
+    val merchant: String? = null,
+    val terminalId: String? = null,
 )

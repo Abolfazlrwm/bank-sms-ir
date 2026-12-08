@@ -52,6 +52,8 @@ internal fun ParsedSms.toJson(): JsonElement {
             "channel" to JsonPrimitive(channel.wire),
             "account" to ref(account),
             "counterparty" to ref(counterparty),
+            "merchant" to JsonPrimitive(merchant),
+            "terminalId" to JsonPrimitive(terminalId),
             "date" to dateJson,
         ),
     )

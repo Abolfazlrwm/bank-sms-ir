@@ -20,5 +20,5 @@ if (tx?.senderVerified && tx.kind === "transaction") {
 const safe = anonymize(smsBody); // share this, never the original
 ```
 
-Output is byte-for-byte identical to the Python package (verified in CI over 1,500 inputs).
+Output is byte-for-byte identical to the Python package (verified in CI over 1,770 inputs).
 Docs, spec and live demo: https://github.com/Abolfazlrwm/bank-sms-ir
