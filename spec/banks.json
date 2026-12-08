@@ -1,0 +1,390 @@
+{
+  "version": 1,
+  "notes": "Sender IDs are the numbers and headers transaction alerts were observed arriving from on real phones (initially from the MIT-licensed doxigo/muchToman corpus). Published service shortcodes are NOT listed: they are often not what alerts arrive from. Banks with an empty 'senders' list are recognised by body markers only and are never sender-verified.",
+  "banks": [
+    {
+      "id": "MELLAT",
+      "fa": "بانک ملت",
+      "en": "Bank Mellat",
+      "senders": [
+        "Bank Mellat",
+        "6104"
+      ],
+      "markers": [
+        "بانک ملت"
+      ],
+      "lineMarkers": [
+        "ملت"
+      ]
+    },
+    {
+      "id": "MELLI",
+      "fa": "بانک ملی ایران",
+      "en": "Bank Melli Iran",
+      "senders": [
+        "6037",
+        "09830009417",
+        "+98700717"
+      ],
+      "markers": [
+        "بانک ملی"
+      ],
+      "lineMarkers": []
+    },
+    {
+      "id": "SADERAT",
+      "fa": "بانک صادرات ایران",
+      "en": "Bank Saderat Iran",
+      "senders": [
+        "98700719",
+        "+98 9870 0719",
+        "+98 983 000 9419",
+        "BankSaderat"
+      ],
+      "markers": [
+        "بانک صادرات"
+      ],
+      "lineMarkers": []
+    },
+    {
+      "id": "SAMAN",
+      "fa": "بانک سامان",
+      "en": "Saman Bank",
+      "senders": [
+        "0999 992 0000",
+        "+989820000",
+        "9820000",
+        "6219"
+      ],
+      "markers": [
+        "بانک سامان"
+      ],
+      "lineMarkers": []
+    },
+    {
+      "id": "BLU",
+      "fa": "بلو بانک",
+      "en": "Blu Bank",
+      "senders": [
+        "0999 998 7641",
+        "90000258",
+        "+9890000258",
+        "98300087641",
+        "com.samanpr.blu"
+      ],
+      "markers": [
+        "بلوبانک",
+        "بلو بانک"
+      ],
+      "lineMarkers": [
+        "بلو"
+      ]
+    },
+    {
+      "id": "REFAH",
+      "fa": "بانک رفاه کارگران",
+      "en": "Refah Bank",
+      "senders": [
+        "100031",
+        "100032",
+        "Refah Bank",
+        "RefahBank"
+      ],
+      "markers": [
+        "بانک رفاه"
+      ],
+      "lineMarkers": []
+    },
+    {
+      "id": "PASARGAD",
+      "fa": "بانک پاسارگاد",
+      "en": "Bank Pasargad",
+      "senders": [
+        "B.Pasargad"
+      ],
+      "markers": [
+        "بانک پاسارگاد",
+        "بانک یاسارکاد"
+      ],
+      "lineMarkers": []
+    },
+    {
+      "id": "EGHTESAD_NOVIN",
+      "fa": "بانک اقتصاد نوین",
+      "en": "EN Bank",
+      "senders": [
+        "ENBank",
+        "+98500015",
+        "+98200050"
+      ],
+      "markers": [
+        "اقتصاد نوین",
+        "آوای نوین"
+      ],
+      "lineMarkers": []
+    },
+    {
+      "id": "KHAVARMIANEH",
+      "fa": "بانک خاورمیانه",
+      "en": "Middle East Bank",
+      "senders": [
+        "20004861",
+        "+9820004861",
+        "+989820004860"
+      ],
+      "markers": [
+        "بانک خاورمیانه",
+        "بانک خاور میانه"
+      ],
+      "lineMarkers": []
+    },
+    {
+      "id": "RESALAT",
+      "fa": "بانک قرض‌الحسنه رسالت",
+      "en": "Resalat Bank",
+      "senders": [
+        "ResalatBank"
+      ],
+      "markers": [
+        "بانک رسالت"
+      ],
+      "lineMarkers": []
+    },
+    {
+      "id": "PARSIAN",
+      "fa": "بانک پارسیان",
+      "en": "Parsian Bank",
+      "senders": [
+        "PARSIANBANK",
+        "+98300054",
+        "+98300055",
+        "+9850001099"
+      ],
+      "markers": [
+        "بانک پارسیان"
+      ],
+      "lineMarkers": []
+    },
+    {
+      "id": "DEY",
+      "fa": "بانک دی",
+      "en": "Day Bank",
+      "senders": [
+        "Day Bank",
+        "DayBank",
+        "+982000266",
+        "+982000766"
+      ],
+      "markers": [
+        "بانک دی"
+      ],
+      "lineMarkers": []
+    },
+    {
+      "id": "TEJARAT",
+      "fa": "بانک تجارت",
+      "en": "Tejarat Bank",
+      "senders": [
+        "TejaratBank"
+      ],
+      "markers": [
+        "بانک تجارت"
+      ],
+      "lineMarkers": []
+    },
+    {
+      "id": "SEPAH",
+      "fa": "بانک سپه",
+      "en": "Bank Sepah",
+      "senders": [
+        "SEPAH BANK"
+      ],
+      "markers": [
+        "بانک سپه"
+      ],
+      "lineMarkers": []
+    },
+    {
+      "id": "KESHAVARZI",
+      "fa": "بانک کشاورزی",
+      "en": "Bank Keshavarzi",
+      "senders": [
+        "KESHAVARZI"
+      ],
+      "markers": [
+        "بانک کشاورزی"
+      ],
+      "lineMarkers": []
+    },
+    {
+      "id": "POST_BANK",
+      "fa": "پست بانک ایران",
+      "en": "Post Bank of Iran",
+      "senders": [
+        "POSTBANK",
+        "+9850004940"
+      ],
+      "markers": [
+        "پست بانک"
+      ],
+      "lineMarkers": []
+    },
+    {
+      "id": "MASKAN",
+      "fa": "بانک مسکن",
+      "en": "Bank Maskan",
+      "senders": [
+        "Bank Maskan"
+      ],
+      "markers": [
+        "بانک مسکن"
+      ],
+      "lineMarkers": []
+    },
+    {
+      "id": "MEHR_IRAN",
+      "fa": "بانک قرض‌الحسنه مهر ایران",
+      "en": "Mehr Iran Bank",
+      "senders": [
+        "B.QMEHRIRAN",
+        "+989810008528"
+      ],
+      "markers": [
+        "مهر ایران"
+      ],
+      "lineMarkers": []
+    },
+    {
+      "id": "TOSEE_TAAVON",
+      "fa": "بانک توسعه تعاون",
+      "en": "Tose'e Ta'avon Bank",
+      "senders": [
+        "TTBANK"
+      ],
+      "markers": [
+        "توسعه تعاون"
+      ],
+      "lineMarkers": []
+    },
+    {
+      "id": "AYANDEH",
+      "fa": "بانک آینده",
+      "en": "Ayandeh Bank",
+      "senders": [],
+      "markers": [
+        "بانک آینده"
+      ],
+      "lineMarkers": []
+    },
+    {
+      "id": "SHAHR",
+      "fa": "بانک شهر",
+      "en": "Shahr Bank",
+      "senders": [],
+      "markers": [
+        "بانک شهر"
+      ],
+      "lineMarkers": []
+    },
+    {
+      "id": "SINA",
+      "fa": "بانک سینا",
+      "en": "Sina Bank",
+      "senders": [],
+      "markers": [
+        "بانک سینا"
+      ],
+      "lineMarkers": []
+    },
+    {
+      "id": "GARDESHGARI",
+      "fa": "بانک گردشگری",
+      "en": "Tourism Bank",
+      "senders": [],
+      "markers": [
+        "بانک گردشگری"
+      ],
+      "lineMarkers": []
+    },
+    {
+      "id": "SARMAYEH",
+      "fa": "بانک سرمایه",
+      "en": "Sarmayeh Bank",
+      "senders": [],
+      "markers": [
+        "بانک سرمایه"
+      ],
+      "lineMarkers": []
+    },
+    {
+      "id": "KARAFARIN",
+      "fa": "بانک کارآفرین",
+      "en": "Karafarin Bank",
+      "senders": [],
+      "markers": [
+        "بانک کارآفرین"
+      ],
+      "lineMarkers": []
+    },
+    {
+      "id": "IRAN_ZAMIN",
+      "fa": "بانک ایران زمین",
+      "en": "Iran Zamin Bank",
+      "senders": [],
+      "markers": [
+        "بانک ایران زمین"
+      ],
+      "lineMarkers": []
+    },
+    {
+      "id": "SANAT_MADAN",
+      "fa": "بانک صنعت و معدن",
+      "en": "Bank of Industry and Mine",
+      "senders": [],
+      "markers": [
+        "صنعت و معدن"
+      ],
+      "lineMarkers": []
+    },
+    {
+      "id": "TOSEE_SADERAT",
+      "fa": "بانک توسعه صادرات",
+      "en": "Export Development Bank of Iran",
+      "senders": [],
+      "markers": [
+        "توسعه صادرات"
+      ],
+      "lineMarkers": []
+    },
+    {
+      "id": "MELAL",
+      "fa": "مؤسسه اعتباری ملل",
+      "en": "Melal Credit Institution",
+      "senders": [],
+      "markers": [
+        "اعتباری ملل"
+      ],
+      "lineMarkers": []
+    },
+    {
+      "id": "NOOR",
+      "fa": "مؤسسه اعتباری نور",
+      "en": "Noor Credit Institution",
+      "senders": [],
+      "markers": [
+        "اعتباری نور"
+      ],
+      "lineMarkers": []
+    },
+    {
+      "id": "CASPIAN",
+      "fa": "مؤسسه اعتباری کاسپین",
+      "en": "Caspian Credit Institution",
+      "senders": [],
+      "markers": [
+        "اعتباری کاسپین"
+      ],
+      "lineMarkers": []
+    }
+  ]
+}

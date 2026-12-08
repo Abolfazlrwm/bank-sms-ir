@@ -1,0 +1,316 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "shape-toman",
+      "sender": "0999 998 7641",
+      "body": [
+        "واریز مبلغ 250,000 تومان",
+        "مانده 3,000,000 تومان"
+      ],
+      "source": "variation",
+      "note": "Toman is converted to Rial (×10); `unit` keeps what was printed.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "BLU",
+        "senderVerified": true,
+        "direction": "in",
+        "amount": 2500000,
+        "balance": 30000000,
+        "fee": null,
+        "unit": "toman",
+        "channel": "unknown",
+        "account": null,
+        "counterparty": null,
+        "date": null
+      }
+    },
+    {
+      "id": "shape-equivalent-in-brackets",
+      "sender": "0999 992 0000",
+      "body": [
+        "واریز مبلغ 300,000,000 ریال (معادل 30,000,000 تومان)",
+        "مانده 1,978,750,309 ریال"
+      ],
+      "source": "variation",
+      "note": "The «معادل» figure restates the amount; it is not a second amount.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SAMAN",
+        "senderVerified": true,
+        "direction": "in",
+        "amount": 300000000,
+        "balance": 1978750309,
+        "fee": null,
+        "unit": "rial",
+        "channel": "unknown",
+        "account": null,
+        "counterparty": null,
+        "date": null
+      }
+    },
+    {
+      "id": "shape-toman-fee",
+      "sender": "0999 992 0000",
+      "body": [
+        "برداشت مبلغ 5,000,000 ریال",
+        "مانده 200,000,000 ریال",
+        "کارمزد 500 تومان"
+      ],
+      "source": "variation",
+      "note": "A fee in Toman next to a Rial amount.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SAMAN",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 5000000,
+        "balance": 200000000,
+        "fee": 5000,
+        "unit": "rial",
+        "channel": "fee",
+        "account": null,
+        "counterparty": null,
+        "date": null
+      }
+    },
+    {
+      "id": "shape-dot-thousands",
+      "sender": "0999 992 0000",
+      "body": [
+        "واریز مبلغ 500.000 ریال",
+        "مانده 20.000.000 ریال"
+      ],
+      "source": "variation",
+      "note": "A dot used as the thousands separator.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SAMAN",
+        "senderVerified": true,
+        "direction": "in",
+        "amount": 500000,
+        "balance": 20000000,
+        "fee": null,
+        "unit": "rial",
+        "channel": "unknown",
+        "account": null,
+        "counterparty": null,
+        "date": null
+      }
+    },
+    {
+      "id": "shape-loan-balance-is-debt",
+      "sender": "0999 992 0000",
+      "body": [
+        "قسط تسهیلات پرداخت مبلغ 3,000,000 ریال",
+        "مانده بدهی 2,400,000,000 ریال"
+      ],
+      "source": "variation",
+      "note": "«مانده بدهی» is loan debt, not the account balance.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SAMAN",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 3000000,
+        "balance": null,
+        "fee": null,
+        "unit": "rial",
+        "channel": "unknown",
+        "account": null,
+        "counterparty": null,
+        "date": null
+      }
+    },
+    {
+      "id": "shape-persian-digits",
+      "sender": "0999 992 0000",
+      "body": [
+        "واریز مبلغ ۱٬۲۰۰٬۰۰۰ ریال",
+        "مانده ۸٬۰۰۰٬۰۰۰ ریال"
+      ],
+      "source": "variation",
+      "note": "Persian digits and the Arabic thousands separator.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SAMAN",
+        "senderVerified": true,
+        "direction": "in",
+        "amount": 1200000,
+        "balance": 8000000,
+        "fee": null,
+        "unit": "rial",
+        "channel": "unknown",
+        "account": null,
+        "counterparty": null,
+        "date": null
+      }
+    },
+    {
+      "id": "shape-account-between-label-and-figure",
+      "sender": "0999 992 0000",
+      "body": [
+        "برداشت 5,000,000 ریال",
+        "مانده حساب 829-811-2004417-1 : 50,000,000 ریال"
+      ],
+      "source": "variation",
+      "note": "An account number between «مانده» and the figure.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SAMAN",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 5000000,
+        "balance": 50000000,
+        "fee": null,
+        "unit": "rial",
+        "channel": "unknown",
+        "account": "account:4171",
+        "counterparty": null,
+        "date": null
+      }
+    },
+    {
+      "id": "shape-two-accounts",
+      "sender": "0999 992 0000",
+      "body": [
+        "انتقال مبلغ 1,000,000 ریال از حساب 0101234567890 به حساب 0109876543210",
+        "مانده 5,000,000 ریال"
+      ],
+      "source": "variation",
+      "note": "Own account after «از», counterparty after «به».",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SAMAN",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 1000000,
+        "balance": 5000000,
+        "fee": null,
+        "unit": "rial",
+        "channel": "transfer",
+        "account": "account:7890",
+        "counterparty": "account:3210",
+        "date": null
+      }
+    },
+    {
+      "id": "shape-masked-card",
+      "sender": "0999 992 0000",
+      "body": [
+        "خرید مبلغ 1,000,000 ریال کارت 6037****1234 مانده 460,725,309 ریال"
+      ],
+      "source": "variation",
+      "note": "Masked card number.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SAMAN",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 1000000,
+        "balance": 460725309,
+        "fee": null,
+        "unit": "rial",
+        "channel": "pos",
+        "account": "card:1234",
+        "counterparty": null,
+        "date": null
+      }
+    },
+    {
+      "id": "shape-bill-and-rial-after-label",
+      "sender": "0999 992 0000",
+      "body": [
+        "پرداخت قبض صورتحساب 1234567",
+        "مبلغ 500,000 ریال",
+        "مانده حساب: 9,000,000 ریال"
+      ],
+      "source": "variation",
+      "note": "«صورتحساب» is not the label «حساب»; a bare bill id is not money.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SAMAN",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 500000,
+        "balance": 9000000,
+        "fee": null,
+        "unit": "rial",
+        "channel": "unknown",
+        "account": null,
+        "counterparty": null,
+        "date": null
+      }
+    },
+    {
+      "id": "shape-balance-only",
+      "sender": "0999 992 0000",
+      "body": [
+        "مانده حساب شما: 9,000,000 ریال"
+      ],
+      "source": "variation",
+      "note": "A balance notice with no movement.",
+      "expect": {
+        "kind": "balance",
+        "bank": "SAMAN",
+        "senderVerified": true,
+        "direction": null,
+        "amount": null,
+        "balance": 9000000,
+        "fee": null,
+        "unit": "rial",
+        "channel": "unknown",
+        "account": null,
+        "counterparty": null,
+        "date": null
+      }
+    },
+    {
+      "id": "shape-balance-withdrawable",
+      "sender": "0999 992 0000",
+      "body": [
+        "موجودی قابل برداشت حساب سپرده کوتاه مدت 1,978,750,309 ریال"
+      ],
+      "source": "variation",
+      "note": "«برداشت» here is part of the balance label, not a withdrawal.",
+      "expect": {
+        "kind": "balance",
+        "bank": "SAMAN",
+        "senderVerified": true,
+        "direction": null,
+        "amount": null,
+        "balance": 1978750309,
+        "fee": null,
+        "unit": "rial",
+        "channel": "unknown",
+        "account": null,
+        "counterparty": null,
+        "date": null
+      }
+    },
+    {
+      "id": "shape-emptied-account",
+      "sender": "0999 992 0000",
+      "body": [
+        "برداشت 50,000,000 ریال",
+        "مانده: 0 ریال"
+      ],
+      "source": "variation",
+      "note": "A zero balance is a balance.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SAMAN",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 50000000,
+        "balance": 0,
+        "fee": null,
+        "unit": "rial",
+        "channel": "unknown",
+        "account": null,
+        "counterparty": null,
+        "date": null
+      }
+    }
+  ]
+}

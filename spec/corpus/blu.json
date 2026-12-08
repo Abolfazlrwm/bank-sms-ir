@@ -1,0 +1,117 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "blu-deposit",
+      "sender": "0999 998 7641",
+      "body": [
+        "بلو",
+        "واریز پول",
+        "مریم عزیز، 750,000,000 ریال به حساب شما نشست.",
+        "موجودی: 1,204,880,600 ریال",
+        "۱۸:۳۲",
+        "۱۴۰۵.۰۶.۱۱"
+      ],
+      "source": "observed-shape",
+      "note": "Blu's colloquial wording (نشست = landed), Persian digits, dotted date.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "BLU",
+        "senderVerified": true,
+        "direction": "in",
+        "amount": 750000000,
+        "balance": 1204880600,
+        "fee": null,
+        "unit": "rial",
+        "channel": "unknown",
+        "account": null,
+        "counterparty": null,
+        "date": "1405-06-11 18:32"
+      }
+    },
+    {
+      "id": "blu-withdrawal",
+      "sender": "0999 998 7641",
+      "body": [
+        "بلو",
+        "برداشت پول",
+        "مریم عزیز، 12,500,000 ریال از حساب شما پرید.",
+        "موجودی: 1,192,380,600 ریال",
+        "۰۹:۱۵",
+        "۱۴۰۵.۰۶.۱۲"
+      ],
+      "source": "observed-shape",
+      "note": "پرید = jumped out of your account.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "BLU",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 12500000,
+        "balance": 1192380600,
+        "fee": null,
+        "unit": "rial",
+        "channel": "unknown",
+        "account": null,
+        "counterparty": null,
+        "date": "1405-06-12 09:15"
+      }
+    },
+    {
+      "id": "blu-transfer-typo",
+      "sender": "0999 998 7641",
+      "body": [
+        "بلو",
+        "انتقال پل",
+        " مریم عزیز، 300,000,000 ریال از حساب شما پرید.",
+        " موجودی: 892,380,600 ریال",
+        "۱۰:۰۴",
+        "۱۴۰۵.۰۶.۱۳"
+      ],
+      "source": "observed-shape",
+      "note": "Real-world typo «پل» for «پول» and leading spaces.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "BLU",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 300000000,
+        "balance": 892380600,
+        "fee": null,
+        "unit": "rial",
+        "channel": "transfer",
+        "account": null,
+        "counterparty": null,
+        "date": "1405-06-13 10:04"
+      }
+    },
+    {
+      "id": "blu-app-notification",
+      "sender": "com.samanpr.blu",
+      "body": [
+        "بلو",
+        "برداشت پول",
+        "مریم عزیز، 1,000,000 ریال از حساب شما پرید.",
+        "موجودی: 891,380,600 ریال",
+        "۱۵:۲۴",
+        "۱۴۰۵.۰۷.۰۵"
+      ],
+      "source": "observed-shape",
+      "note": "The same alert delivered as an Android notification; the package name is the sender.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "BLU",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 1000000,
+        "balance": 891380600,
+        "fee": null,
+        "unit": "rial",
+        "channel": "unknown",
+        "account": null,
+        "counterparty": null,
+        "date": "1405-07-05 15:24"
+      }
+    }
+  ]
+}

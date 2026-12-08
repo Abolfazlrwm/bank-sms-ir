@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "rejected-stranger-sender",
+      "sender": "+989121234567",
+      "body": [
+        "بانك سامان",
+        "واريز مبلغ  300,000,000ريال",
+        "به  841-800-2203117-1",
+        "مانده 1,978,750,309"
+      ],
+      "source": "observed-shape",
+      "note": "A bank-shaped body from a personal number is a forgery until proven otherwise.",
+      "expect": null
+    },
+    {
+      "id": "rejected-unknown-shortcode",
+      "sender": "10001",
+      "body": [
+        "بانک سامان واریز 500,000,000 ریال مانده 900,000,000"
+      ],
+      "source": "observed-shape",
+      "note": "An unknown shortcode is a stranger.",
+      "expect": null
+    },
+    {
+      "id": "rejected-header-containing-shortcode",
+      "sender": "Tel100031",
+      "body": [
+        "مانده حساب: 500,000,000 ریال"
+      ],
+      "source": "observed-shape",
+      "note": "«Tel100031» must not be reduced to Refah's 100031.",
+      "expect": null
+    },
+    {
+      "id": "rejected-otp",
+      "sender": "0999 992 0000",
+      "body": [
+        "رمز یکبار مصرف شما: 48213"
+      ],
+      "source": "observed-shape",
+      "note": "One-time password.",
+      "expect": null
+    },
+    {
+      "id": "rejected-dynamic-password-with-amount",
+      "sender": "6037",
+      "body": [
+        "رمز پویا: 739214",
+        "مبلغ: 1,200,000 ریال",
+        "پذیرنده: فروشگاه نمونه",
+        "اعتبار: 2 دقیقه"
+      ],
+      "source": "variation",
+      "note": "A purchase OTP names an amount but nothing has moved.",
+      "expect": null
+    },
+    {
+      "id": "rejected-wallet-promo",
+      "sender": "0999 992 0000",
+      "body": [
+        "بانک سامان",
+        "موجودی کیف پول شما: 200,000 ریال",
+        "همین حالا از همراه‌بانک شارژش کن!"
+      ],
+      "source": "observed-shape",
+      "note": "Wallet balance inside the bank app is not the account balance.",
+      "expect": null
+    },
+    {
+      "id": "rejected-blu-campaign",
+      "sender": "0999 998 7641",
+      "body": [
+        "بلو",
+        "روی موجودیت ۲ بار حساب کن",
+        "هر دقیقه موجودی یک نفر در بلو، دو برابر می‌شود.",
+        "https://campaign.blubank.com/2x"
+      ],
+      "source": "observed-shape",
+      "note": "Advert: «موجودیت» is not «موجودی», and ۲ is not money.",
+      "expect": null
+    },
+    {
+      "id": "rejected-blu-under-review",
+      "sender": "0999 998 7641",
+      "body": [
+        "بلو",
+        "بررسی درخواست انتقال",
+        "فاطمه عزیز، در حال بررسی ویدیو انتقال مبلغ 5,000,000,000 ریال از حساب شما به حساب **** **** هستیم.",
+        "۲۰:۵۴",
+        "۱۴۰۵.۰۷.۲۰"
+      ],
+      "source": "observed-shape",
+      "note": "Pending transfer: nothing has left the account yet.",
+      "expect": null
+    }
+  ]
+}

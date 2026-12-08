@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "refah-deposit",
+      "sender": "Refah Bank",
+      "body": [
+        "بانک رفاه",
+        "واریز مبلغ 8,000,000 ریال",
+        "مانده 64,000,000 ریال"
+      ],
+      "source": "observed-shape",
+      "note": "Lettered header with a space.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "REFAH",
+        "senderVerified": true,
+        "direction": "in",
+        "amount": 8000000,
+        "balance": 64000000,
+        "fee": null,
+        "unit": "rial",
+        "channel": "unknown",
+        "account": null,
+        "counterparty": null,
+        "date": null
+      }
+    },
+    {
+      "id": "refah-paya-glued",
+      "sender": "Refah  Bank",
+      "body": [
+        "بانک رفاه",
+        "حساب7720914",
+        "پایا22,480,000+",
+        "مانده415,902,330",
+        "06/29-09:58"
+      ],
+      "source": "observed-shape",
+      "note": "Header with a doubled space must still match; channel word glued to a signed figure.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "REFAH",
+        "senderVerified": true,
+        "direction": "in",
+        "amount": 22480000,
+        "balance": 415902330,
+        "fee": null,
+        "unit": "none",
+        "channel": "paya",
+        "account": "account:0914",
+        "counterparty": null,
+        "date": "?-06-29 09:58"
+      }
+    },
+    {
+      "id": "refah-sign-after-word",
+      "sender": "RefahBank",
+      "body": [
+        "بانک رفاه",
+        "حساب7720914",
+        "کارت-1,250,000",
+        "مانده414,652,330"
+      ],
+      "source": "variation",
+      "note": "A minus glued to the front of the figure, right after a word.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "REFAH",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 1250000,
+        "balance": 414652330,
+        "fee": null,
+        "unit": "none",
+        "channel": "unknown",
+        "account": "account:0914",
+        "counterparty": null,
+        "date": null
+      }
+    }
+  ]
+}

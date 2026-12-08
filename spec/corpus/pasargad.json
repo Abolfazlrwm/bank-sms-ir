@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "pasargad-signed-figure",
+      "sender": "B.Pasargad",
+      "body": [
+        "381.900.612740.1",
+        "-15,000,000",
+        "06/09_19:05",
+        "مانده: 21,330,450"
+      ],
+      "source": "observed-shape",
+      "note": "Same shape as Resalat: they share a core-banking vendor.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "PASARGAD",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 15000000,
+        "balance": 21330450,
+        "fee": null,
+        "unit": "none",
+        "channel": "unknown",
+        "account": "account:7401",
+        "counterparty": null,
+        "date": "?-06-09 19:05"
+      }
+    },
+    {
+      "id": "pasargad-sms-fee",
+      "sender": "B.Pasargad",
+      "body": [
+        "*بانك ياساركاد* كارمزد پيامك بانكي 6 ماهه اول سال 1405 برداشت از: 2207.8000.13340987.1 مبلغ: 75,000 ريال 05/06/31_16:43 موجودي: 1,248,310 ريال"
+      ],
+      "source": "observed-shape",
+      "note": "One line, «موجودی» instead of «مانده», bare 6 and 1405 that are not money, and the bank's own typo.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "PASARGAD",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 75000,
+        "balance": 1248310,
+        "fee": null,
+        "unit": "rial",
+        "channel": "fee",
+        "account": "account:9871",
+        "counterparty": null,
+        "date": "1405-06-31 16:43"
+      }
+    }
+  ]
+}

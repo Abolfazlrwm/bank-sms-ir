@@ -1,0 +1,210 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "khavarmianeh-atm",
+      "sender": "+9820004861",
+      "body": [
+        "بانک خاورمیانه",
+        "برداشت وجه از خودپرداز",
+        "-2,010,000",
+        "020/000031852",
+        "مانده 215,700,410",
+        "06/18",
+        "12:07"
+      ],
+      "source": "observed-shape",
+      "note": "Bare signed figure on its own line; a slashed reference number.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "KHAVARMIANEH",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 2010000,
+        "balance": 215700410,
+        "fee": null,
+        "unit": "none",
+        "channel": "atm",
+        "account": null,
+        "counterparty": null,
+        "date": "?-06-18 12:07"
+      }
+    },
+    {
+      "id": "khavarmianeh-transfer-in",
+      "sender": "+9820004861",
+      "body": [
+        "بانک خاورمیانه",
+        "انتقال از اینترنت بانک از کارت 4417",
+        "+3,500,000",
+        "020/**********",
+        "مانده **********",
+        "06/20",
+        "10:41"
+      ],
+      "source": "observed-shape",
+      "note": "Masked balance; «از کارت» on a deposit is the sender's card, not ours.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "KHAVARMIANEH",
+        "senderVerified": true,
+        "direction": "in",
+        "amount": 3500000,
+        "balance": null,
+        "fee": null,
+        "unit": "none",
+        "channel": "transfer",
+        "account": null,
+        "counterparty": "card:4417",
+        "date": "?-06-20 10:41"
+      }
+    },
+    {
+      "id": "khavarmianeh-transfer-out",
+      "sender": "+9820004861",
+      "body": [
+        "بانک خاورمیانه",
+        "انتقال از اینترنت بانک به",
+        "کارت 8820",
+        "-4,200,000",
+        "0**/********5",
+        "مانده **********",
+        "06/20",
+        "21:03"
+      ],
+      "source": "observed-shape",
+      "note": "The preposition «به» is on the previous line.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "KHAVARMIANEH",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 4200000,
+        "balance": null,
+        "fee": null,
+        "unit": "none",
+        "channel": "transfer",
+        "account": null,
+        "counterparty": "card:8820",
+        "date": "?-06-20 21:03"
+      }
+    },
+    {
+      "id": "khavarmianeh-card-purchase",
+      "sender": "+9820004861",
+      "body": [
+        "بانک خاورمیانه",
+        "خرید با کارت 3306",
+        "-6,800,000",
+        "0**/********5",
+        "مانده **********",
+        "06/21",
+        "13:30"
+      ],
+      "source": "observed-shape",
+      "note": "«با کارت» is our own card.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "KHAVARMIANEH",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 6800000,
+        "balance": null,
+        "fee": null,
+        "unit": "none",
+        "channel": "pos",
+        "account": "card:3306",
+        "counterparty": null,
+        "date": "?-06-21 13:30"
+      }
+    },
+    {
+      "id": "khavarmianeh-paya-word-last",
+      "sender": "+9820004861",
+      "body": [
+        "بانک خاورمیانه",
+        "0**/********5",
+        "+9,000,000",
+        "06/22",
+        "09:12",
+        "مانده **********",
+        "واریز پایا"
+      ],
+      "source": "observed-shape",
+      "note": "The describing words come last.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "KHAVARMIANEH",
+        "senderVerified": true,
+        "direction": "in",
+        "amount": 9000000,
+        "balance": null,
+        "fee": null,
+        "unit": "none",
+        "channel": "paya",
+        "account": null,
+        "counterparty": null,
+        "date": "?-06-22 09:12"
+      }
+    },
+    {
+      "id": "khavarmianeh-fund-interest",
+      "sender": "+9820004861",
+      "body": [
+        "بانک خاورمیانه",
+        "0**/5",
+        "+1,904,220",
+        "06/22",
+        "11:29",
+        "مانده **********",
+        "1***/**/***/**** سود صندوق"
+      ],
+      "source": "observed-shape",
+      "note": "Fund interest with a masked slashed reference.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "KHAVARMIANEH",
+        "senderVerified": true,
+        "direction": "in",
+        "amount": 1904220,
+        "balance": null,
+        "fee": null,
+        "unit": "none",
+        "channel": "interest",
+        "account": null,
+        "counterparty": null,
+        "date": "?-06-22 11:29"
+      }
+    },
+    {
+      "id": "khavarmianeh-sms-fee",
+      "sender": "+9820004861",
+      "body": [
+        "بانک خاورمیانه",
+        "0**/********5",
+        "-660,000",
+        "07/01",
+        "15:09",
+        "مانده **********",
+        "کارمزد اطلاع رسانی پیامکی",
+        "شش ماهه دوم سال 04"
+      ],
+      "source": "observed-shape",
+      "note": "«سال 04» is a year, not money.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "KHAVARMIANEH",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 660000,
+        "balance": null,
+        "fee": null,
+        "unit": "none",
+        "channel": "fee",
+        "account": null,
+        "counterparty": null,
+        "date": "?-07-01 15:09"
+      }
+    }
+  ]
+}

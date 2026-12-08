@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "resalat-signed-figure",
+      "sender": "ResalatBank",
+      "body": [
+        "12.5530917.1",
+        "-200,000,000",
+        "06/02_10:30",
+        "مانده: 9,415,260"
+      ],
+      "source": "observed-shape",
+      "note": "Dotted account number, underscore date-time.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "RESALAT",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 200000000,
+        "balance": 9415260,
+        "fee": null,
+        "unit": "none",
+        "channel": "unknown",
+        "account": "account:9171",
+        "counterparty": null,
+        "date": "?-06-02 10:30"
+      }
+    }
+  ]
+}

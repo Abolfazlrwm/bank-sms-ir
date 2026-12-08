@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "melli-interest-trailing-plus",
+      "sender": "6037",
+      "body": [
+        "بانك ملي ايران",
+        "سود:1,836,250+",
+        "حساب:48213",
+        "مانده:52,904,117",
+        "0612-02:20"
+      ],
+      "source": "observed-shape",
+      "note": "Arabic ك/ي, a + glued behind the figure, and an MMDD-HH:MM stamp that is neither account nor amount.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "MELLI",
+        "senderVerified": true,
+        "direction": "in",
+        "amount": 1836250,
+        "balance": 52904117,
+        "fee": null,
+        "unit": "none",
+        "channel": "interest",
+        "account": "account:8213",
+        "counterparty": null,
+        "date": "?-06-12 02:20"
+      }
+    }
+  ]
+}

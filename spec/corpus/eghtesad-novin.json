@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "enbank-withdrawal",
+      "sender": "ENBank",
+      "body": [
+        "برداشت: 213-800-3305871-1",
+        "-1,850,000ريال",
+        "مانده:640,212,900ريال",
+        "6/14-11:20",
+        "مرکزآواي نوين:02162740"
+      ],
+      "source": "observed-shape",
+      "note": "Account right after the direction word, unit glued, a phone number that must not become money.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "EGHTESAD_NOVIN",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 1850000,
+        "balance": 640212900,
+        "fee": null,
+        "unit": "rial",
+        "channel": "unknown",
+        "account": "account:8711",
+        "counterparty": null,
+        "date": "?-06-14 11:20"
+      }
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "mellat-glued-labels",
+      "sender": "Bank Mellat",
+      "body": [
+        "حساب3184402917",
+        "برداشت250,000,000",
+        "مانده86,410,552",
+        "05/06/14-09:41"
+      ],
+      "source": "observed-shape",
+      "note": "Labels glued to figures, no unit anywhere (reads as Rial), two-digit year.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "MELLAT",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 250000000,
+        "balance": 86410552,
+        "fee": null,
+        "unit": "none",
+        "channel": "unknown",
+        "account": "account:2917",
+        "counterparty": null,
+        "date": "1405-06-14 09:41"
+      }
+    },
+    {
+      "id": "mellat-6104-interest",
+      "sender": "6104",
+      "body": [
+        "ملت",
+        "",
+        "واریز سود کوتاه مدت",
+        "",
+        "حساب6620318",
+        "",
+        "مبلغ3,215,870",
+        "",
+        "05/04/31"
+      ],
+      "source": "observed-shape",
+      "note": "Mellat also sends from 6104 with a bare «ملت» header and blank lines between fields.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "MELLAT",
+        "senderVerified": true,
+        "direction": "in",
+        "amount": 3215870,
+        "balance": null,
+        "fee": null,
+        "unit": "none",
+        "channel": "interest",
+        "account": "account:0318",
+        "counterparty": null,
+        "date": "1405-04-31"
+      }
+    },
+    {
+      "id": "mellat-6104-withdrawal",
+      "sender": "6104",
+      "body": [
+        "ملت",
+        "",
+        "حساب6620318",
+        "",
+        "برداشت7,350,000",
+        "",
+        "مانده1,402,566,310"
+      ],
+      "source": "observed-shape",
+      "note": "No مبلغ label: the amount is read off «برداشت» itself; ten-digit balance.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "MELLAT",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 7350000,
+        "balance": 1402566310,
+        "fee": null,
+        "unit": "none",
+        "channel": "unknown",
+        "account": "account:0318",
+        "counterparty": null,
+        "date": null
+      }
+    }
+  ]
+}

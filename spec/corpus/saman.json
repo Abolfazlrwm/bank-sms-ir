@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "saman-deposit",
+      "sender": "0999 992 0000",
+      "body": [
+        "بانك سامان",
+        "واريز مبلغ  120,000,000ريال",
+        "به  841-800-2203117-1",
+        "مانده 905,330,214",
+        "1405/6/9",
+        "10:03"
+      ],
+      "source": "observed-shape",
+      "note": "Double spaces, unit glued to the figure, dashed account after «به» (own account on a deposit).",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SAMAN",
+        "senderVerified": true,
+        "direction": "in",
+        "amount": 120000000,
+        "balance": 905330214,
+        "fee": null,
+        "unit": "rial",
+        "channel": "unknown",
+        "account": "account:1171",
+        "counterparty": null,
+        "date": "1405-06-09 10:03"
+      }
+    },
+    {
+      "id": "saman-withdrawal",
+      "sender": "+989999920000",
+      "body": [
+        "بانك سامان",
+        "برداشت مبلغ 400,000,000 انتقال وجه",
+        "از  841-800-2203117-1",
+        "مانده 505,330,214",
+        "1405/6/10",
+        "18:22:40"
+      ],
+      "source": "observed-shape",
+      "note": "Same sender written in +98 form; «از» before the account on a withdrawal is the own account.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SAMAN",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 400000000,
+        "balance": 505330214,
+        "fee": null,
+        "unit": "none",
+        "channel": "transfer",
+        "account": "account:1171",
+        "counterparty": null,
+        "date": "1405-06-10 18:22:40"
+      }
+    }
+  ]
+}

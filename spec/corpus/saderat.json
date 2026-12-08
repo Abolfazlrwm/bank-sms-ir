@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "saderat-paya-one-line",
+      "sender": "98700719",
+      "body": [
+        "پايا: 2,750,000+ حساب: 61204 مانده: 18,320,500 0511 - 10:22"
+      ],
+      "source": "observed-shape",
+      "note": "Everything on one line; the trailing + is the direction.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SADERAT",
+        "senderVerified": true,
+        "direction": "in",
+        "amount": 2750000,
+        "balance": 18320500,
+        "fee": null,
+        "unit": "none",
+        "channel": "paya",
+        "account": "account:1204",
+        "counterparty": null,
+        "date": "?-05-11 10:22"
+      }
+    },
+    {
+      "id": "saderat-pos-trailing-minus",
+      "sender": "BankSaderat",
+      "body": [
+        "پايانه فروش: 1,250,000- حساب: 61204 مانده:17,070,500 0511 - 19:48"
+      ],
+      "source": "observed-shape",
+      "note": "«پایانه» must not be read as «پایا» (Paya transfer).",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SADERAT",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 1250000,
+        "balance": 17070500,
+        "fee": null,
+        "unit": "none",
+        "channel": "pos",
+        "account": "account:1204",
+        "counterparty": null,
+        "date": "?-05-11 19:48"
+      }
+    },
+    {
+      "id": "saderat-repayment-deposit",
+      "sender": "98700719",
+      "body": [
+        "کارت:7731",
+        "بازپرداخت/واریز:20,000,000",
+        "مانده:44,118,902",
+        "1405/08/02 12:10:05"
+      ],
+      "source": "observed-shape",
+      "note": "«پرداخت» inside «بازپرداخت» is not a spend word.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SADERAT",
+        "senderVerified": true,
+        "direction": "in",
+        "amount": 20000000,
+        "balance": 44118902,
+        "fee": null,
+        "unit": "none",
+        "channel": "unknown",
+        "account": "card:7731",
+        "counterparty": null,
+        "date": "1405-08-02 12:10:05"
+      }
+    },
+    {
+      "id": "saderat-card-purchase",
+      "sender": "98700719",
+      "body": [
+        "کارت:7731",
+        "خرید شتابي:3,400,000",
+        "مانده:40,718,902",
+        "1405/08/03 20:15:31"
+      ],
+      "source": "observed-shape",
+      "note": "Card alerts name the card and no account.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SADERAT",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 3400000,
+        "balance": 40718902,
+        "fee": null,
+        "unit": "none",
+        "channel": "pos",
+        "account": "card:7731",
+        "counterparty": null,
+        "date": "1405-08-03 20:15:31"
+      }
+    },
+    {
+      "id": "saderat-transfer-in",
+      "sender": "98700719",
+      "body": [
+        "انتقال: 45,000,000+",
+        "حساب:93315",
+        "مانده:120,557,000",
+        "0802 - 08:45"
+      ],
+      "source": "observed-shape",
+      "note": "A + behind the figure is a deposit whatever «انتقال» suggests.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SADERAT",
+        "senderVerified": true,
+        "direction": "in",
+        "amount": 45000000,
+        "balance": 120557000,
+        "fee": null,
+        "unit": "none",
+        "channel": "transfer",
+        "account": "account:3315",
+        "counterparty": null,
+        "date": "?-08-02 08:45"
+      }
+    }
+  ]
+}
