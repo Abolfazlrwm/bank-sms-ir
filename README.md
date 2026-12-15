@@ -38,6 +38,10 @@ two-digit years, masked balances, `پرید` / `نشست` instead of «withdrawa
                                               }
 ```
 
+**From a message to a ledger:** the [browser demo](https://abolfazlrwm.github.io/bank-sms-ir/)
+runs TypeScript locally. [Hesab](https://github.com/Abolfazlrwm/hesab) uses the Kotlin
+implementation in an offline Android expense ledger. Try a built-in example rather than a personal SMS.
+
 ## Why it is different
 
 - **Bank-agnostic engine.** No regex-per-bank. It reads the vocabulary all banks share and first removes
@@ -46,8 +50,8 @@ two-digit years, masked balances, `پرید` / `نشست` instead of «withdrawa
   message gets `null` in strict mode, and lettered headers are never reduced to digits (`Tel100031` ≠ Refah's `100031`).
 - **Rejects what is not a transaction.** OTPs, dynamic passwords that *name an amount*, pending transfers,
   wallet promos, adverts (`موجودیت` is not `موجودی`).
-- **Three implementations, proven identical.** Python, TypeScript and Kotlin share `spec/banks.json` and the golden corpus;
-  CI runs a differential test over **1,770 inputs** (corpus × 10 mutations × 3 sender modes) and requires identical output.
+- **Three implementations, checked on shared inputs.** Python, TypeScript and Kotlin share `spec/banks.json` and the golden corpus;
+  CI runs a differential test over **1,770 test inputs** (59 [base cases](spec/corpus/), each run in 10 text variants and 3 sender modes) and requires identical output.
 - **Privacy tooling built in.** `anonymize()` randomises every figure while keeping the message's exact shape,
   so users can contribute real formats without leaking anything.
 - **Runs anywhere.** Android (Kotlin), Node, browsers, servers. The demo parses entirely in your browser.
