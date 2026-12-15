@@ -1,4 +1,5 @@
-import { anonymize, banks, parse, type ParsedSms, VERSION } from "bank-sms-ir";
+import { anonymize, bankBySender, banks, parse, type ParsedSms, VERSION } from "bank-sms-ir";
+import { money, nextTab, type DisplayUnit } from "./presentation";
 
 import "./style.css";
 
@@ -41,8 +42,19 @@ const UNIT_FA: Record<string, string> = { rial: "ریال", toman: "تومان",
 const escapeHtml = (value: string): string =>
   value.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch] ?? ch);
 
-function toman(rial: number | null): string {
-  return rial === null ? "—" : `${fa.format(Math.round(rial / 10))} تومان`;
+const unitInput = $<HTMLSelectElement>("#unit");
+const sampleSelect = $<HTMLSelectElement>("#sample-bank");
+const copyJson = $<HTMLButtonElement>("#copy-json");
+
+async function copyText(output: HTMLElement, feedback: HTMLElement): Promise<void> {
+  const text = output.textContent;
+  if (!text) return;
+  try {
+    await navigator.clipboard.writeText(text);
+    if (output.textContent === text) feedback.textContent = "کپی شد.";
+  } catch {
+    if (output.textContent === text) feedback.textContent = "کپی ممکن نشد؛ متن را انتخاب و دستی کپی کنید.";
+  }
 }
 
 function dateText(result: ParsedSms): string {
@@ -66,6 +78,9 @@ function accountText(ref: ParsedSms["account"]): string {
 
 function render(): void {
   const text = smsInput.value;
+  const unit: DisplayUnit = unitInput.value === "rial" ? "rial" : "toman";
+  $("#json-feedback").textContent = "";
+  copyJson.disabled = !text.trim();
   if (!text.trim()) {
     summary.innerHTML = `<div class="empty">یک نمونه انتخاب کنید یا پیامک خودتان را بچسبانید.</div>`;
     jsonOutput.textContent = "";
@@ -78,16 +93,18 @@ function render(): void {
   if (!result) {
     summary.innerHTML = `
       <div class="rejected">
-        <div class="big">⛔ تراکنش نیست</div>
-        <p>این پیام رد شد: یا رمز یکبار مصرف / تبلیغ / انتقالِ در حال بررسی است، یا فرستنده در حالت سخت‌گیرانه ناشناس است.</p>
+        <div class="big">پیام شناسایی نشد</div>
+        <p>${strictInput.checked && senderInput.value.trim() && !bankBySender(senderInput.value)
+          ? "این فرستنده در فهرست بانک‌ها نیست. مقدار فرستنده را با نمونهٔ بانک مقایسه کنید."
+          : "تراکنش یا موجودی معتبری پیدا نشد. یکی از نمونه‌های بالا را امتحان کنید."}</p>
       </div>`;
     return;
   }
   const isIn = result.direction === "in";
   const headline =
     result.kind === "balance"
-      ? `<div class="big neutral">موجودی: ${toman(result.balance)}</div>`
-      : `<div class="big ${isIn ? "in" : "out"}">${isIn ? "＋" : "−"} ${toman(result.amount)}</div>`;
+      ? `<div class="big neutral">موجودی: ${money(result.balance, unit)}</div>`
+      : `<div class="big ${isIn ? "in" : "out"}">${isIn ? "＋" : "−"} ${money(result.amount, unit)}</div>`;
   const verified = result.senderVerified
     ? `<span class="badge ok">✔ فرستنده تأییدشده</span>`
     : `<span class="badge warn">فرستنده تأیید نشده</span>`;
@@ -99,9 +116,9 @@ function render(): void {
     </div>
     ${headline}
     <dl>
-      <dt>مبلغ (ریال)</dt><dd>${result.amount === null ? "—" : fa.format(result.amount)}</dd>
-      <dt>مانده</dt><dd>${toman(result.balance)}</dd>
-      <dt>کارمزد</dt><dd>${toman(result.fee)}</dd>
+      <dt>مبلغ پایه</dt><dd>${money(result.amount, "rial")}</dd>
+      <dt>مانده</dt><dd>${money(result.balance, unit)}</dd>
+      <dt>کارمزد</dt><dd>${money(result.fee, unit)}</dd>
       <dt>نوع</dt><dd>${CHANNEL_FA[result.channel] ?? result.channel}</dd>
       <dt>حساب شما</dt><dd>${accountText(result.account)}</dd>
       <dt>طرف مقابل</dt><dd>${accountText(result.counterparty)}</dd>
@@ -114,31 +131,41 @@ function render(): void {
 }
 
 function setupSamples(): void {
-  const container = $<HTMLDivElement>("#samples");
-  const seen = new Set<string>();
-  const picks = corpus.filter((item) => {
-    const key = item.id.split("-")[0] ?? item.id;
-    if (item.id.startsWith("shape") || item.id.startsWith("rejected") || seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-  const rejected = corpus.find((item) => item.id === "rejected-dynamic-password-with-amount");
-  for (const item of [...picks, ...(rejected ? [rejected] : [])]) {
+  const byId = new Map(corpus.map((item) => [item.id, item]));
+  const featured: Record<string, string> = {
+    "saman-deposit": "واریز",
+    "blu-withdrawal": "برداشت",
+    "pos-name-and-terminal": "خرید از فروشگاه",
+    "shape-balance-only": "فقط موجودی",
+    "rejected-dynamic-password-with-amount": "پیام ردشده",
+  };
+  const chips = new Map<string, HTMLButtonElement>();
+  const highlight = (id: string) => {
+    for (const [key, button] of chips) button.setAttribute("aria-pressed", String(key === id));
+  };
+  const load = (id: string): void => {
+    const sample = byId.get(id);
+    if (!sample) return;
+    smsInput.value = sample.body.join("\n");
+    senderInput.value = sample.sender;
+    sampleSelect.value = Array.from(sampleSelect.options).some((option) => option.value === id) ? id : "";
+    highlight(id);
+    render();
+  };
+  for (const [id, label] of Object.entries(featured)) {
+    if (!byId.has(id)) continue;
     const button = document.createElement("button");
+    button.type = "button";
     button.className = "chip";
-    const bank = banks().find((b) => b.senders.includes(item.sender));
-    button.textContent = item.id.startsWith("pos-")
-      ? "خرید با نام فروشگاه"
-      : item.id.startsWith("rejected") ? "رمز پویا (رد می‌شود)" : (bank?.fa ?? item.id);
-    button.addEventListener("click", () => {
-      smsInput.value = item.body.join("\n");
-      senderInput.value = item.sender;
-      render();
-    });
-    container.append(button);
+    button.textContent = label;
+    button.addEventListener("click", () => load(id));
+    $("#samples").append(button);
+    chips.set(id, button);
   }
   const datalist = $<HTMLDataListElement>("#senders");
   for (const bank of banks()) {
+    const sample = corpus.find((item) => item.expect && bankBySender(item.sender)?.id === bank.id);
+    if (sample) sampleSelect.add(new Option(bank.fa, sample.id));
     for (const sender of bank.senders) {
       const option = document.createElement("option");
       option.value = sender;
@@ -146,21 +173,43 @@ function setupSamples(): void {
       datalist.append(option);
     }
   }
-  const first = picks[0];
-  if (first) {
-    smsInput.value = first.body.join("\n");
-    senderInput.value = first.sender;
-  }
+  sampleSelect.addEventListener("change", () => load(sampleSelect.value));
+  const resetSample = (): void => {
+    sampleSelect.value = "";
+    highlight("");
+  };
+  for (const input of [smsInput, senderInput]) input.addEventListener("input", resetSample);
+  $("#clear").addEventListener("click", () => {
+    smsInput.value = "";
+    senderInput.value = "";
+    resetSample();
+    render();
+    smsInput.focus();
+  });
+  load("saman-deposit");
 }
 
 function setupTabs(): void {
-  for (const tab of document.querySelectorAll<HTMLButtonElement>(".tab")) {
-    tab.addEventListener("click", () => {
-      for (const other of document.querySelectorAll(".tab")) other.classList.toggle("active", other === tab);
-      $("#tab-parse").classList.toggle("hidden", tab.dataset.tab !== "parse");
-      $("#tab-anon").classList.toggle("hidden", tab.dataset.tab !== "anon");
+  const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>(".tab"));
+  const activate = (next: HTMLButtonElement): void => {
+    for (const tab of tabs) {
+      const chosen = tab === next;
+      tab.classList.toggle("active", chosen);
+      tab.setAttribute("aria-selected", String(chosen));
+      tab.tabIndex = chosen ? 0 : -1;
+      $(`#tab-${tab.dataset.tab}`).hidden = !chosen;
+    }
+  };
+  tabs.forEach((tab, index) => {
+    tab.addEventListener("click", () => activate(tab));
+    tab.addEventListener("keydown", (event) => {
+      const to = nextTab(event.key, index, tabs.length, getComputedStyle(tab).direction === "rtl");
+      if (to === null) return;
+      event.preventDefault();
+      activate(tabs[to]);
+      tabs[to].focus();
     });
-  }
+  });
 }
 
 function setupAnonymizer(): void {
@@ -168,9 +217,27 @@ function setupAnonymizer(): void {
   const sender = $<HTMLInputElement>("#anon-sender");
   const output = $<HTMLPreElement>("#anon-output");
   const issue = $<HTMLAnchorElement>("#anon-issue");
+  const copy = $<HTMLButtonElement>("#anon-copy");
+  const reviewed = $<HTMLInputElement>("#reviewed");
+  const invalidate = (): void => {
+    issue.removeAttribute("href");
+    issue.setAttribute("aria-disabled", "true");
+    issue.classList.add("disabled");
+    reviewed.checked = false;
+    reviewed.disabled = copy.disabled = !input.value.trim();
+    $("#anon-feedback").textContent = "";
+  };
   const update = (): void => {
+    invalidate();
     const masked = anonymize(input.value);
     output.textContent = masked;
+  };
+  reviewed.addEventListener("change", () => {
+    if (!reviewed.checked || !input.value.trim()) {
+      invalidate();
+      return;
+    }
+    const masked = output.textContent ?? "";
     const guess = parse(masked, { sender: sender.value || null, strict: false });
     const body = [
       "### Sender / فرستنده",
@@ -194,13 +261,12 @@ function setupAnonymizer(): void {
       body,
     });
     issue.href = `https://github.com/Abolfazlrwm/bank-sms-ir/issues/new?${params}`;
-    issue.classList.toggle("disabled", !input.value.trim());
-  };
-  input.addEventListener("input", update);
-  sender.addEventListener("input", update);
-  $<HTMLButtonElement>("#anon-copy").addEventListener("click", () => {
-    void navigator.clipboard.writeText(output.textContent ?? "");
+    issue.removeAttribute("aria-disabled");
+    issue.classList.remove("disabled");
   });
+  input.addEventListener("input", update);
+  sender.addEventListener("input", invalidate);
+  copy.addEventListener("click", () => void copyText(output, $("#anon-feedback")));
   update();
 }
 
@@ -209,5 +275,6 @@ $("#version").textContent = `v${VERSION}`;
 setupSamples();
 setupTabs();
 setupAnonymizer();
-for (const element of [smsInput, senderInput, strictInput]) element.addEventListener("input", render);
+copyJson.addEventListener("click", () => void copyText(jsonOutput, $("#json-feedback")));
+for (const element of [smsInput, senderInput, strictInput, unitInput]) element.addEventListener("input", render);
 render();

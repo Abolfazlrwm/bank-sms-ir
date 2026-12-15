@@ -21,4 +21,4 @@ __all__ = [
     "parse",
     "sender_key",
 ]
-__version__ = "0.3.0"
+__version__ = "0.3.1"

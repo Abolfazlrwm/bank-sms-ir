@@ -33,15 +33,23 @@
     </header>
 
     <main class="wrap">
-      <div class="tabs" role="tablist">
-        <button class="tab active" data-tab="parse" role="tab">تحلیل پیامک</button>
-        <button class="tab" data-tab="anon" role="tab">ناشناس‌سازی و ارسال نمونه</button>
+      <div class="tabs" role="tablist" aria-label="ابزارهای پیامک">
+        <button id="parse-tab" class="tab active" data-tab="parse" role="tab" aria-selected="true" aria-controls="tab-parse">تحلیل پیامک</button>
+        <button id="anon-tab" class="tab" data-tab="anon" role="tab" aria-selected="false" aria-controls="tab-anon" tabindex="-1">ناشناس‌سازی نمونه</button>
       </div>
 
-      <section id="tab-parse" class="grid">
+      <section id="tab-parse" class="grid" role="tabpanel" aria-labelledby="parse-tab">
         <div class="card">
-          <h2>پیامک</h2>
-          <div class="samples" id="samples"></div>
+          <div class="title-row">
+            <h2>یک نمونه را امتحان کنید</h2>
+            <button class="quiet" id="clear" type="button">پاک کردن</button>
+          </div>
+          <p class="hint">از نمونه‌های آزمایشی شروع کنید؛ نیازی به پیامک شخصی نیست.</p>
+          <div class="samples" role="group" aria-label="نوع پیامک" id="samples"></div>
+          <label class="field">
+            <span>نمونه از یک بانک</span>
+            <select id="sample-bank"><option value="" disabled>انتخاب بانک…</option></select>
+          </label>
           <label class="field">
             <span>فرستنده (اختیاری)</span>
             <input id="sender" list="senders" dir="ltr" placeholder="مثلاً B.Pasargad یا 0999 998 7641" autocomplete="off" />
@@ -49,62 +57,74 @@
           </label>
           <label class="field">
             <span>متن پیامک</span>
-            <textarea id="sms" rows="9" placeholder="متن پیامک بانک را اینجا بچسبانید…"></textarea>
+            <textarea id="sms" rows="6" spellcheck="false" autocomplete="off" placeholder="متن پیامک بانک را اینجا بچسبانید…"></textarea>
           </label>
           <label class="check">
             <input type="checkbox" id="strict" checked />
-            <span>حالت سخت‌گیرانه: فرستنده‌ی ناشناس رد شود</span>
+            <span>حالت سخت‌گیرانه: اگر فرستنده وارد شده اما ناشناس است، پیام رد شود.</span>
           </label>
         </div>
 
         <div class="card result" id="result">
-          <h2>نتیجه</h2>
-          <div id="summary"></div>
+          <div class="title-row">
+            <h2>نتیجهٔ تحلیل</h2>
+            <label class="unit">نمایش به
+              <select id="unit"><option value="toman">تومان</option><option value="rial">ریال</option></select>
+            </label>
+          </div>
+          <div id="summary" aria-live="polite"></div>
           <details>
-            <summary>JSON</summary>
+            <summary>خروجی JSON · مبالغ همیشه به ریال</summary>
+            <div class="row">
+              <button class="btn" id="copy-json" type="button">کپی JSON</button>
+              <span class="hint" id="json-feedback" role="status"></span>
+            </div>
             <pre id="json" dir="ltr"></pre>
           </details>
         </div>
       </section>
 
-      <section id="tab-anon" class="grid hidden">
+      <section id="tab-anon" class="grid" role="tabpanel" aria-labelledby="anon-tab" hidden>
         <div class="card">
-          <h2>پیامک واقعی شما</h2>
+          <h2>آماده‌سازی نمونه</h2>
           <p class="muted">
-            بانک شما پشتیبانی نمی‌شود یا اشتباه خوانده شد؟ پیامک را اینجا بچسبانید. همه‌ی ارقام (مبلغ، مانده، شماره حساب و کارت)
-            به‌صورت تصادفی عوض می‌شوند، نام‌ها و لینک‌ها حذف می‌شوند و فقط شکل پیام می‌ماند. این کار هم در مرورگر خودتان انجام می‌شود.
+            برای گزارش خطا از دادهٔ ساختگی استفاده کنید. این ابزار بیشتر ارقام را در مرورگر تغییر می‌دهد،
+            اما تاریخ و زمان حفظ می‌شوند. ممکن است نام، نشانی یا اطلاعات دیگری باقی بماند.
           </p>
           <label class="field">
             <span>فرستنده</span>
-            <input id="anon-sender" dir="ltr" placeholder="شماره یا عنوان فرستنده" />
+            <input id="anon-sender" dir="ltr" autocomplete="off" placeholder="فقط شناسهٔ عمومی بانک" />
           </label>
           <label class="field">
             <span>متن پیامک</span>
-            <textarea id="anon-input" rows="8"></textarea>
+            <textarea id="anon-input" rows="8" autocomplete="off" spellcheck="false"></textarea>
           </label>
         </div>
         <div class="card">
           <h2>نسخه‌ی ناشناس</h2>
           <pre id="anon-output" class="anon"></pre>
           <p class="warn">قبل از ارسال، متن را بررسی کنید: نام واقعی فروشگاه، محل خرید و هر اطلاعات شخصی باقی‌مانده را در ورودی با نمونهٔ ساختگی جایگزین کنید.</p>
+          <label class="check consent">
+            <input type="checkbox" id="reviewed" disabled />
+            <span>متن بالا و شناسهٔ فرستنده را بررسی کرده‌ام. هر دو برای ثبت در یک گزارش عمومی مناسب‌اند.</span>
+          </label>
           <div class="row">
-            <button class="btn" id="anon-copy">کپی</button>
-            <a class="btn primary" id="anon-issue" target="_blank" rel="noopener">ارسال به‌عنوان نمونه در GitHub</a>
+            <button class="btn" id="anon-copy" type="button" disabled>کپی نمونه</button>
+            <a class="btn primary disabled" id="anon-issue" aria-disabled="true" target="_blank" rel="noopener noreferrer">باز کردن پیش‌نویس در GitHub</a>
           </div>
+          <p id="anon-feedback" class="hint" role="status"></p>
         </div>
       </section>
 
       <section class="card install">
         <h2>استفاده در کد</h2>
+        <p class="hint"><a href="https://github.com/Abolfazlrwm/bank-sms-ir/releases/latest">دانلود بسته‌ها</a> · <a href="https://github.com/Abolfazlrwm/bank-sms-ir#install">نصب پایتون، تایپ‌اسکریپت و کاتلین</a></p>
         <div class="code-grid" dir="ltr">
-          <pre><code>pip install bank-sms-ir
-
-from bank_sms_ir import parse
+          <pre><code>from bank_sms_ir import parse
 tx = parse(sms, sender="B.Pasargad")
-tx.direction, tx.amount, tx.balance</code></pre>
-          <pre><code>npm i bank-sms-ir
-
-import { parse } from "bank-sms-ir";
+if tx:
+    print(tx.direction, tx.amount, tx.balance)</code></pre>
+          <pre><code>import { parse } from "bank-sms-ir";
 const tx = parse(sms, { sender: "B.Pasargad" });
 tx?.direction, tx?.amount, tx?.balance</code></pre>
         </div>

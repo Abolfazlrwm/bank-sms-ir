@@ -5,6 +5,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-15
+
+### Fixed
+
+- Keep valid transaction amounts while rejecting impossible Esfand dates and invalid seconds in the Python, TypeScript and Kotlin parsers (#17).
+- Preserve the last rial when the [Persian demo](https://abolfazlrwm.github.io/bank-sms-ir/) displays amounts in toman. Switch units without changing the JSON result.
+- Improve narrow-screen layout and keyboard tabs. Check the sender and masked preview before opening an issue, and show copy feedback.
+
+### Using this release
+
+Download `bank_sms_ir-0.3.1-py3-none-any.whl` for Python or `bank-sms-ir-0.3.1.tgz` for Node. The three SDKs share the same version check. No output schema change.
+
 ## [0.3.0] - 2026-12-08
 
 ### Added
@@ -33,7 +45,8 @@ All notable changes to this project are documented here. The format follows
 - Golden corpus of 50 cases and a Python ⇄ TypeScript differential test over 1,500 inputs.
 - Persian web playground with an in-browser anonymiser and one-click sample submission.
 
-[Unreleased]: https://github.com/Abolfazlrwm/bank-sms-ir/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/Abolfazlrwm/bank-sms-ir/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/Abolfazlrwm/bank-sms-ir/releases/tag/v0.3.1
 [0.3.0]: https://github.com/Abolfazlrwm/bank-sms-ir/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Abolfazlrwm/bank-sms-ir/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Abolfazlrwm/bank-sms-ir/releases/tag/v0.1.0

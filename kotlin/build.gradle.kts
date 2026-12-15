@@ -7,7 +7,7 @@ plugins {
 }
 
 group = "com.github.Abolfazlrwm"
-version = System.getenv("VERSION")?.removePrefix("v") ?: "0.3.0"
+version = System.getenv("VERSION")?.removePrefix("v") ?: "0.3.1"
 
 repositories {
     mavenCentral()

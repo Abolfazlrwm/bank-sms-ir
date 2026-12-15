@@ -52,24 +52,29 @@ implementation in an offline Android expense ledger. Try a built-in example rath
   wallet promos, adverts (`موجودیت` is not `موجودی`).
 - **Three implementations, checked on shared inputs.** Python, TypeScript and Kotlin share `spec/banks.json` and the golden corpus;
   CI runs a differential test over **1,770 test inputs** (59 [base cases](spec/corpus/), each run in 10 text variants and 3 sender modes) and requires identical output.
-- **Privacy tooling built in.** `anonymize()` randomises every figure while keeping the message's exact shape,
-  so users can contribute real formats without leaking anything.
+- **Review before sharing.** `anonymize()` randomises many figures but keeps dates and times.
+  Prefer synthetic examples. Review remaining names, locations and the sender before creating a public issue.
 - **Runs anywhere.** Android (Kotlin), Node, browsers, servers. The demo parses entirely in your browser.
 
 ## Install
 
+Download the wheel for Python or the npm tarball for TypeScript from the
+[same GitHub release](https://github.com/Abolfazlrwm/bank-sms-ir/releases/latest).
+For version 0.3.1, run the appropriate command in the download directory:
+
 ```bash
-pip install bank-sms-ir      # Python ≥ 3.10
-npm  install bank-sms-ir     # Node ≥ 18 / any modern browser
+python -m pip install ./bank_sms_ir-0.3.1-py3-none-any.whl
+npm install ./bank-sms-ir-0.3.1.tgz
 ```
 
 ```kotlin
 // Android / JVM — settings.gradle.kts: repositories { maven("https://jitpack.io") }
-implementation("com.github.Abolfazlrwm:bank-sms-ir:v0.3.0")
+implementation("com.github.Abolfazlrwm:bank-sms-ir:v0.3.1")
 ```
 
-> Until the first registry publish you can install straight from the release assets or the repo:
-> `pip install "git+https://github.com/Abolfazlrwm/bank-sms-ir#subdirectory=python"`.
+For a development checkout use `python -m pip install ./python` or run
+`npm ci && npm run build` in `js/`. The [demo](https://abolfazlrwm.github.io/bank-sms-ir/)
+lets you switch between rial and toman without changing any JSON fields.
 
 ## Usage
 
