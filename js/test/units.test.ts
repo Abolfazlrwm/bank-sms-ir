@@ -35,6 +35,26 @@ describe("jalaliToGregorian", () => {
 });
 
 describe("parse", () => {
+  for (const stamp of ["1404/12/30", "04/12/30", "1404.12.30"]) {
+    test(`non-leap Esfand does not roll into next year: ${stamp}`, () => {
+      const result = parse(`واریز مبلغ 1,000 ریال\n${stamp}`);
+      assert.equal(result?.amount, 1000);
+      assert.equal(result?.date, null);
+    });
+  }
+  test("keep leap and yearless Esfand 30", () => {
+    const leap = parse("واریز مبلغ 1,000 ریال\n۱۴۰۳/۱۲/۳۰ 23:59:59");
+    assert.equal(leap?.date?.gregorian, "2025-03-20");
+    assert.equal(leap?.date?.second, 59);
+    const partial = parse("واریز مبلغ 1,000 ریال\n12/30")?.date;
+    assert.deepEqual([partial?.year, partial?.month, partial?.day], [null, 12, 30]);
+  });
+  test("invalid seconds do not discard a valid date", () => {
+    const date = parse("واریز مبلغ 1,000 ریال\n1404/12/29 18:01:60")?.date;
+    assert.equal(date?.day, 29);
+    assert.deepEqual([date?.hour, date?.minute, date?.second], [null, null, null]);
+    assert.equal(parse("واریز مبلغ 1,000 ریال\n18:59:99")?.date, null);
+  });
   test("bank guessed from body is not verified", () => {
     const result = parse("بانک رفاه\nواریز مبلغ 8,000,000 ریال\nمانده 64,000,000 ریال");
     assert.equal(result?.bank, "REFAH");

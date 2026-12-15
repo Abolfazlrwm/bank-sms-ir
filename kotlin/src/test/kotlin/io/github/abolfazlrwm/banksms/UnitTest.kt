@@ -67,6 +67,37 @@ class JalaliTest {
 
 class ParseTest {
     @Test
+    fun nonLeapEsfandDoesNotRollIntoNextYear() {
+        for (stamp in listOf("1404/12/30", "04/12/30", "1404.12.30")) {
+            val result = assertNotNull(BankSms.parse("واریز مبلغ 1,000 ریال\n$stamp"))
+            assertEquals(1000L, result.amount)
+            assertNull(result.date)
+        }
+    }
+
+    @Test
+    fun keepLeapAndYearlessEsfand30() {
+        val leap = assertNotNull(BankSms.parse("واریز مبلغ 1,000 ریال\n۱۴۰۳/۱۲/۳۰ 23:59:59")?.date)
+        assertEquals("2025-03-20", leap.gregorian)
+        assertEquals(59, leap.second)
+        val partial = assertNotNull(BankSms.parse("واریز مبلغ 1,000 ریال\n12/30")?.date)
+        assertNull(partial.year)
+        assertEquals(12, partial.month)
+        assertEquals(30, partial.day)
+    }
+
+    @Test
+    fun invalidSecondsDoNotDiscardAValidDate() {
+        val date = assertNotNull(BankSms.parse("واریز مبلغ 1,000 ریال\n1404/12/29 18:01:60")?.date)
+        assertEquals(29, date.day)
+        assertNull(date.hour)
+        assertNull(date.minute)
+        assertNull(date.second)
+        val standalone = assertNotNull(BankSms.parse("واریز مبلغ 1,000 ریال\n18:59:99"))
+        assertNull(standalone.date)
+    }
+
+    @Test
     fun bankGuessedFromBodyIsNotVerified() {
         val result = BankSms.parse("بانک رفاه\nواریز مبلغ 8,000,000 ریال\nمانده 64,000,000 ریال")
         assertEquals("REFAH", result?.bank)

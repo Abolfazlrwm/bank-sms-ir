@@ -89,6 +89,29 @@ class TestParse:
         assert result is not None
         assert result.to_dict()["date"]["gregorian"] == "2026-08-31"
 
+    @pytest.mark.parametrize("stamp", ["1404/12/30", "04/12/30", "1404.12.30"])
+    def test_non_leap_esfand_does_not_roll_into_next_year(self, stamp: str) -> None:
+        result = parse(f"واریز مبلغ 1,000 ریال\n{stamp}")
+        assert result is not None and result.amount == 1000
+        assert result.date is None
+
+    def test_keep_leap_and_yearless_esfand_30(self) -> None:
+        leap = parse("واریز مبلغ 1,000 ریال\n۱۴۰۳/۱۲/۳۰ 23:59:59")
+        assert leap is not None and leap.date is not None
+        assert leap.to_dict()["date"]["gregorian"] == "2025-03-20"
+        assert leap.date.second == 59
+        partial = parse("واریز مبلغ 1,000 ریال\n12/30")
+        assert partial is not None and partial.date is not None
+        assert (partial.date.year, partial.date.month, partial.date.day) == (None, 12, 30)
+
+    def test_invalid_seconds_do_not_discard_a_valid_date(self) -> None:
+        result = parse("واریز مبلغ 1,000 ریال\n1404/12/29 18:01:60")
+        assert result is not None and result.date is not None
+        assert result.date.day == 29
+        assert (result.date.hour, result.date.minute, result.date.second) == (None, None, None)
+        standalone = parse("واریز مبلغ 1,000 ریال\n18:59:99")
+        assert standalone is not None and standalone.date is None
+
     def test_to_dict_is_json_serialisable(self) -> None:
         result = parse("برداشت 50,000 ریال\nمانده 1,000,000 ریال")
         assert result is not None
