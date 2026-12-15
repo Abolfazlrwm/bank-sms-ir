@@ -210,12 +210,18 @@ def _clean(segment: str) -> str:
     return segment.replace(BLANK, "")
 
 
-def _valid_md(month: int, day: int) -> bool:
-    return 1 <= month <= 12 and 1 <= day <= (31 if month <= 6 else 30)
+def _valid_md(year: Optional[int], month: int, day: int) -> bool:
+    if not (1 <= month <= 12 and 1 <= day <= (31 if month <= 6 else 30)):
+        return False
+    # In a common year the arithmetic converter rolls Esfand 30 into Nowruz.
+    # Without a printed year it could be a valid leap day.
+    if year is not None and month == 12 and day == 30:
+        return jalali_to_gregorian(year, 12, 30) != jalali_to_gregorian(year + 1, 1, 1)
+    return True
 
 
-def _valid_time(hour: int, minute: int) -> bool:
-    return 0 <= hour <= 23 and 0 <= minute <= 59
+def _valid_time(hour: int, minute: int, second: Optional[int]) -> bool:
+    return 0 <= hour <= 23 and 0 <= minute <= 59 and (second is None or 0 <= second <= 59)
 
 
 def _to_int(value: Optional[str]) -> Optional[int]:
@@ -238,9 +244,9 @@ def _extract_date(text: str, chars: list[str]) -> Optional[PrintedDate]:
             else:
                 year, month, day = None, int(groups[0]), int(groups[1])
                 hour, minute, second = groups[2], groups[3], groups[4]
-            if not _valid_md(month, day):
+            if not _valid_md(year, month, day):
                 continue
-            if hour is not None and not _valid_time(int(hour), int(minute)):
+            if hour is not None and not _valid_time(int(hour), int(minute), _to_int(second)):
                 hour = minute = second = None
             _blank(chars, match.start(), match.end())
             if found is None:
@@ -255,7 +261,7 @@ def _extract_date(text: str, chars: list[str]) -> Optional[PrintedDate]:
                 }
     time_match = None
     for match in TIME.finditer("".join(chars)):
-        if _valid_time(int(match.group(1)), int(match.group(2))):
+        if _valid_time(int(match.group(1)), int(match.group(2)), _to_int(match.group(3))):
             _blank(chars, match.start(), match.end())
             if time_match is None:
                 time_match = match

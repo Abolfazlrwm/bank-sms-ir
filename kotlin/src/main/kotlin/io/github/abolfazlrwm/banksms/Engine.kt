@@ -149,9 +149,17 @@ public object BankSms {
 
     private fun clean(segment: String): String = segment.replace(BLANK.toString(), "")
 
-    private fun validMonthDay(month: Int, day: Int) = month in 1..12 && day in 1..(if (month <= 6) 31 else 30)
+    private fun validMonthDay(year: Int?, month: Int, day: Int): Boolean {
+        if (month !in 1..12 || day !in 1..(if (month <= 6) 31 else 30)) return false
+        // A yearless Esfand 30 may be valid. With a year, reject rollover into Nowruz.
+        if (year != null && month == 12 && day == 30) {
+            return Jalali.toGregorian(year, 12, 30) != Jalali.toGregorian(year + 1, 1, 1)
+        }
+        return true
+    }
 
-    private fun validTime(hour: Int, minute: Int) = hour in 0..23 && minute in 0..59
+    private fun validTime(hour: Int, minute: Int, second: Int?) =
+        hour in 0..23 && minute in 0..59 && (second == null || second in 0..59)
 
     private fun extractDate(text: String, chars: CharArray): PrintedDate? {
         var found: DateParts? = null
@@ -192,8 +200,8 @@ public object BankSms {
                         second = g[5]?.value
                     }
                 }
-                if (!validMonthDay(month, day)) continue
-                if (hour != null && !validTime(hour.toInt(), minute!!.toInt())) {
+                if (!validMonthDay(year, month, day)) continue
+                if (hour != null && !validTime(hour.toInt(), minute!!.toInt(), second?.toInt())) {
                     hour = null
                     minute = null
                     second = null
@@ -216,7 +224,8 @@ public object BankSms {
         }
         var timeMatch: MatchResult? = null
         for (match in Patterns.TIME.findAll(String(chars))) {
-            if (validTime(match.groupValues[1].toInt(), match.groupValues[2].toInt())) {
+            val groups = match.groups
+            if (validTime(groups[1]!!.value.toInt(), groups[2]!!.value.toInt(), groups[3]?.value?.toInt())) {
                 blank(chars, match.range.first, match.range.last + 1)
                 if (timeMatch == null) timeMatch = match
             }
