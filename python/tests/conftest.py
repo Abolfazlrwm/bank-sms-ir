@@ -36,6 +36,7 @@ def flatten(result: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
             parts.append(clock)
         date_text = " ".join(parts) or None
     return {
+        **{key: result[key] for key in ("merchant", "terminalId") if result[key] is not None},
         "kind": result["kind"],
         "bank": result["bank"],
         "senderVerified": result["senderVerified"],

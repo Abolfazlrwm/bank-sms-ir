@@ -26,6 +26,30 @@ import {
 import { type Bank, bankByBody, bankBySender } from "./registry.js";
 import type { AccountRef, Channel, Direction, ParseOptions, ParsedSms, PrintedDate, Unit } from "./types.js";
 
+
+const POS_FIELD = /(?<![^\n؛;|])[ ]*(نام پذیرنده|پذیرنده|نام فروشگاه|فروشگاه|شماره پایانه|شناسه پایانه|کد پایانه)[ ]*[:：][ ]*([^\n؛;|]*)/g;
+const SHOP_NAME = /^[A-Za-zآأإؤئءابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهةیۀ][A-Za-zآأإؤئءابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهةیۀ0-9 ‌\-]{0,63}$/;
+const EMBEDDED_FIELD = /(?:^|[ ])(?:مانده|مبلغ|موجودی|پایانه|شناسه|شماره|تاریخ|ساعت|ریال|تومان)(?:[ 0-9]|$)|(?:^|[ ])(?:برداشت|واریز|خرید|کارمزد|حساب|کارت)[ ]*[0-9]/;
+
+function posFields(body: string) {
+  const shops = new Set<string>();
+  const terminals = new Set<string>();
+  const financial = body.replace(POS_FIELD, (field: string, label: string, raw: string) => {
+    const value = raw.replace(/^ +| +$/g, "");
+    if (label.endsWith("پایانه")) {
+      if (!/^[0-9]{4,12}$/.test(value)) return field;
+      terminals.add(value);
+    } else if (SHOP_NAME.test(value) && !EMBEDDED_FIELD.test(value)) {
+      shops.add(value);
+    } else {
+      return field;
+    }
+    return " ";
+  });
+  const only = (values: Set<string>): string | null => values.size === 1 ? [...values][0]! : null;
+  return { financial, merchant: only(shops), terminalId: only(terminals) };
+}
+
 const BLANK = "\u0000";
 
 interface Money {
@@ -40,9 +64,17 @@ const blank = (chars: string[], start: number, end: number): void => {
   for (let i = start; i < end; i++) if (chars[i] !== "\n") chars[i] = BLANK;
 };
 const clean = (segment: string): string => segment.split(BLANK).join("");
-const validMonthDay = (month: number, day: number): boolean =>
-  month >= 1 && month <= 12 && day >= 1 && day <= (month <= 6 ? 31 : 30);
-const validTime = (hour: number, minute: number): boolean => hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59;
+function validMonthDay(year: number | null, month: number, day: number): boolean {
+  if (month < 1 || month > 12 || day < 1 || day > (month <= 6 ? 31 : 30)) return false;
+  // Only reject Esfand 30 if the printed year makes it roll into Nowruz.
+  if (year !== null && month === 12 && day === 30) {
+    return gregorianOf(year, 12, 30) !== gregorianOf(year + 1, 1, 1);
+  }
+  return true;
+}
+
+const validTime = (hour: number, minute: number, second: number | null): boolean =>
+  hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59 && (second === null || (second >= 0 && second <= 59));
 const toInt = (value: string | undefined): number | null => (value === undefined ? null : Number.parseInt(value, 10));
 const pad = (value: number, width: number): string => String(value).padStart(width, "0");
 
@@ -80,8 +112,8 @@ function extractDate(text: string, chars: string[]): PrintedDate | null {
         day = Number(g[1]);
         [hour, minute, second] = [g[2], g[3], g[4]];
       }
-      if (!validMonthDay(month, day)) continue;
-      if (hour !== undefined && !validTime(Number(hour), Number(minute))) {
+      if (!validMonthDay(year, month, day)) continue;
+      if (hour !== undefined && !validTime(Number(hour), Number(minute), toInt(second))) {
         hour = minute = second = undefined;
       }
       const start = match.index;
@@ -102,7 +134,7 @@ function extractDate(text: string, chars: string[]): PrintedDate | null {
   }
   let timeMatch: RegExpExecArray | null = null;
   for (const match of chars.join("").matchAll(TIME)) {
-    if (validTime(Number(match[1]), Number(match[2]))) {
+    if (validTime(Number(match[1]), Number(match[2]), toInt(match[3]))) {
       blank(chars, match.index, match.index + match[0].length);
       if (timeMatch === null) timeMatch = match as RegExpExecArray;
     }
@@ -221,7 +253,7 @@ const rial = (money: Money, fallbackUnit: Unit = "none"): number => {
  */
 export function parse(text: string, options: ParseOptions = {}): ParsedSms | null {
   const { sender = null, strict = true } = options;
-  const normalized = normalize(text);
+  const body = normalize(text);
   let bank: Bank | null;
   let verified = false;
   if (sender !== null && sender.trim() !== "") {
@@ -229,13 +261,14 @@ export function parse(text: string, options: ParseOptions = {}): ParsedSms | nul
     verified = bank !== null;
     if (bank === null) {
       if (strict) return null;
-      bank = bankByBody(normalized);
+      bank = bankByBody(body);
     }
   } else {
-    bank = bankByBody(normalized);
+    bank = bankByBody(body);
   }
 
-  if (REJECT.test(normalized)) return null;
+  if (REJECT.test(body)) return null;
+  const { financial: normalized, merchant, terminalId } = posFields(body);
 
   // UTF-16 code units, so array indices line up with RegExp match indices.
   const chars = normalized.split("");
@@ -292,6 +325,8 @@ export function parse(text: string, options: ParseOptions = {}): ParsedSms | nul
     channel: kind === "transaction" ? channelOf(normalized) : "unknown",
     account: own,
     counterparty,
+    merchant: kind === "transaction" ? merchant : null,
+    terminalId: kind === "transaction" ? terminalId : null,
     date,
   };
 }

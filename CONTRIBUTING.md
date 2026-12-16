@@ -21,7 +21,7 @@ git clone https://github.com/Abolfazlrwm/bank-sms-ir && cd bank-sms-ir
 python -m venv .venv && . .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -e "python[dev]"
 pytest python
-ruff check python && ruff format --check python && mypy --config-file python/pyproject.toml
+(cd python && ruff check . && ruff format --check . && mypy)
 
 # TypeScript
 npm --prefix js ci && npm --prefix js test
