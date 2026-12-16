@@ -5,6 +5,34 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-15
+
+### Fixed
+
+- Keep valid transaction amounts while rejecting impossible Esfand dates and invalid seconds in the Python, TypeScript and Kotlin parsers (#17).
+- Preserve the last rial when the [Persian demo](https://abolfazlrwm.github.io/bank-sms-ir/) displays amounts in toman. Switch units without changing the JSON result.
+- Improve narrow-screen layout and keyboard tabs. Check the sender and masked preview before opening an issue, and show copy feedback.
+
+### Using this release
+
+Download `bank_sms_ir-0.3.1-py3-none-any.whl` for Python or `bank-sms-ir-0.3.1.tgz` for Node. The three SDKs share the same version check. No output schema change.
+
+## [0.3.0] - 2026-12-08
+
+### Added
+- Optional `merchant` and `terminalId` fields in all three parsers. Explicit labels only; leading zeroes in terminal IDs are retained. OTPs stay rejected and balance notices have no POS metadata.
+- A Persian demo example and nine synthetic regression cases; the differential suite now compares 1,770 inputs.
+
+## [0.2.0] - 2026-12-08
+
+### Added
+- Kotlin/JVM port (`kotlin/`): zero dependencies, JVM 11 bytecode, Android-ready, available through JitPack.
+- `Jalali.fromGregorian` in the Kotlin library.
+- Three-way differential test: Python ⇄ TypeScript ⇄ Kotlin over 1,500 inputs in CI.
+
+### Changed
+- Python support is now 3.10–3.14 (3.9 is end-of-life).
+
 ## [0.1.0] - 2026-12-08
 
 ### Added
@@ -17,5 +45,8 @@ All notable changes to this project are documented here. The format follows
 - Golden corpus of 50 cases and a Python ⇄ TypeScript differential test over 1,500 inputs.
 - Persian web playground with an in-browser anonymiser and one-click sample submission.
 
-[Unreleased]: https://github.com/Abolfazlrwm/bank-sms-ir/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/Abolfazlrwm/bank-sms-ir/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/Abolfazlrwm/bank-sms-ir/releases/tag/v0.3.1
+[0.3.0]: https://github.com/Abolfazlrwm/bank-sms-ir/releases/tag/v0.3.0
+[0.2.0]: https://github.com/Abolfazlrwm/bank-sms-ir/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Abolfazlrwm/bank-sms-ir/releases/tag/v0.1.0

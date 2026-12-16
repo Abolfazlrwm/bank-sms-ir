@@ -5,12 +5,14 @@ Inputs are the golden corpus plus deterministic mutations of it (Persian digits,
 lines, reversed lines, no sender, loose mode...), so the two engines are compared far
 beyond the hand-written expectations.
 
-    python tools/parity.py   # requires `npm run build` in js/
+    python tools/parity.py            # Python vs TypeScript (requires `npm run build` in js/)
+    python tools/parity.py --kotlin   # ... and Kotlin (requires JDK 17)
 """
 
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -60,20 +62,40 @@ def main() -> int:
         encoding="utf-8",
     )
     js_results = json.loads(completed.stdout)
+    engines = {"typescript": js_results}
+
+    if "--kotlin" in sys.argv:
+        output = path + ".kotlin.json"
+        gradlew = ROOT / "kotlin" / ("gradlew.bat" if os.name == "nt" else "gradlew")
+        subprocess.run(
+            [str(gradlew), "-q", "parityDump", f"-Pinput={path}", f"-Poutput={output}"],
+            cwd=ROOT / "kotlin",
+            check=True,
+        )
+        engines["kotlin"] = json.loads(Path(output).read_text(encoding="utf-8"))
+        Path(output).unlink()
     Path(path).unlink()
 
     mismatches = 0
-    for item, js_result in zip(inputs, js_results):
-        py = parse(item["text"], item["sender"], strict=item["strict"])
-        py_result = py.to_dict() if py else None
-        if py_result != js_result:
-            mismatches += 1
-            if mismatches <= 5:
-                print("MISMATCH", json.dumps(item, ensure_ascii=False))
-                print("  python:", json.dumps(py_result, ensure_ascii=False))
-                print("  ts:    ", json.dumps(js_result, ensure_ascii=False))
-    parsed = sum(1 for r in js_results if r is not None)
-    print(f"parity: {len(inputs) - mismatches}/{len(inputs)} identical ({parsed} parsed, {len(inputs) - parsed} rejected)")
+    python_results = []
+    for item in inputs:
+        result = parse(item["text"], item["sender"], strict=item["strict"])
+        python_results.append(result.to_dict() if result else None)
+    for name, results in engines.items():
+        engine_mismatches = 0
+        for item, expected, actual in zip(inputs, python_results, results):
+            if expected != actual:
+                engine_mismatches += 1
+                if engine_mismatches <= 5:
+                    print(f"MISMATCH python vs {name}:", json.dumps(item, ensure_ascii=False))
+                    print("  python:", json.dumps(expected, ensure_ascii=False))
+                    print(f"  {name}:", json.dumps(actual, ensure_ascii=False))
+        parsed = sum(1 for r in results if r is not None)
+        print(
+            f"parity python ⇄ {name}: {len(inputs) - engine_mismatches}/{len(inputs)} identical "
+            f"({parsed} parsed, {len(inputs) - parsed} rejected)"
+        )
+        mismatches += engine_mismatches
     return 1 if mismatches else 0
 
 
