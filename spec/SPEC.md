@@ -26,7 +26,7 @@ Anyone can send an SMS whose body *looks* like a bank message.
   "senderVerified": true,
   "direction": "in" | "out" | null,     // null only for kind = "balance"
   "amount": 250000000 | null,           // Rial, always
-  "balance": 86410552 | null,           // Rial; null when absent, masked (*****) or debt (مانده بدهی)
+  "balance": 86410552 | null,           // Rial; negative when the figure has a minus sign (overdrawn); null when absent, masked (*****) or debt (مانده بدهی)
   "fee": 5000 | null,                   // Rial, only when stated separately from the amount
   "unit": "rial" | "toman" | "none",    // unit printed next to the amount ("none" ⇒ Rial assumed)
   "channel": "fee" | "refund" | "interest" | "atm" | "pos" | "satna" | "paya" | "card_to_card" | "transfer" | "unknown",
@@ -55,7 +55,7 @@ They describe what the SMS says, not who actually processed a payment. Fixtures 
 3. **Reject** non-transactions (whole-word `رمز` — note `کارمزد` contains it —, one-time codes, pending).
 4. **Remove look-alikes**, in order: links → dates and times → labelled accounts/cards (`حساب`, `کارت`, `سپرده`) → dashed/dotted account numbers → slashed references → mask runs.
 5. **Money candidates** — grouped numbers, or bare numbers with a unit, sign, or money label right before them.
-6. **Classify** each candidate by the label right before it on the same line: `مانده/موجودی` → balance (unless the gap says `کیف / بدهی / وام / تسهیلات / قسط / اعتبار`), `کارمزد` → fee, `معادل` → ignored, otherwise amount.
+6. **Classify** each candidate by the label right before it on the same line: `مانده/موجودی` → balance (unless the gap says `کیف / بدهی / وام / تسهیلات / قسط / اعتبار`), `کارمزد` → fee, `معادل` → ignored, otherwise amount. A sign on a balance figure is kept (`مانده:-1,750,000` or `مانده:1,750,000-` → `-1750000`).
 7. **Direction** — sign on the amount wins (`-30,000,000`, `4,100,000-`, `+`); else direction words (`واریز نشست دریافت سود بازپرداخت …` vs `برداشت پرید خرید پرداخت کارمزد خودپرداز`); if both, the nearest one before the amount; if none, `از حساب` (out) / `به حساب` (in).
 8. **Accounts** — a reference preceded by `از` on a deposit, or `به` on a withdrawal, is the counterparty; everything else is the own account.
 9. **Toman** amounts are multiplied by 10.

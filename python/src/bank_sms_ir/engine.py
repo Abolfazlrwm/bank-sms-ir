@@ -379,6 +379,12 @@ def _rial(money: _Money, fallback_unit: str = "none") -> int:
     return money.value * 10 if unit == "toman" else money.value
 
 
+def _signed_balance(money: _Money, fallback_unit: str) -> int:
+    # A minus sign on the balance figure means the account is overdrawn.
+    value = _rial(money, fallback_unit)
+    return -value if money.sign == "-" else value
+
+
 def parse(text: str, sender: Optional[str] = None, *, strict: bool = True) -> Optional[ParsedSms]:
     """Parse one bank SMS.
 
@@ -449,7 +455,7 @@ def parse(text: str, sender: Optional[str] = None, *, strict: bool = True) -> Op
         sender_verified=verified,
         direction=direction,
         amount=_rial(amount) if amount else None,
-        balance=_rial(balance_money, amount.unit if amount else "none") if balance_money else None,
+        balance=_signed_balance(balance_money, amount.unit if amount else "none") if balance_money else None,
         fee=_rial(fees[0]) if fees else None,
         unit=unit,
         channel=_channel(normalized) if kind == "transaction" else "unknown",

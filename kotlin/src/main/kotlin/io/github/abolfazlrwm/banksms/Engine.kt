@@ -126,7 +126,7 @@ public object BankSms {
             senderVerified = verified,
             direction = direction,
             amount = amount?.let { rial(it) },
-            balance = balanceMoney?.let { rial(it, amount?.unit ?: PrintedUnit.NONE) },
+            balance = balanceMoney?.let { signedBalance(it, amount?.unit ?: PrintedUnit.NONE) },
             fee = fees.firstOrNull()?.let { rial(it) },
             unit = unit,
             channel = if (kind == Kind.TRANSACTION) channelOf(normalized) else Channel.UNKNOWN,
@@ -339,5 +339,11 @@ public object BankSms {
     private fun rial(money: Money, fallbackUnit: PrintedUnit = PrintedUnit.NONE): Long {
         val unit = if (money.unit != PrintedUnit.NONE) money.unit else fallbackUnit
         return if (unit == PrintedUnit.TOMAN) money.value * 10 else money.value
+    }
+
+    // A minus sign on the balance figure means the account is overdrawn.
+    private fun signedBalance(money: Money, fallbackUnit: PrintedUnit): Long {
+        val value = rial(money, fallbackUnit)
+        return if (money.sign == "-") -value else value
     }
 }

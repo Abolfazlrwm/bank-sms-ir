@@ -521,6 +521,60 @@
       "source": "variation",
       "note": "A shop name and terminal are not evidence of a purchase.",
       "expect": null
+    },
+    {
+      "id": "shape-overdrawn-balance-leading-minus",
+      "sender": "Bank Mellat",
+      "body": [
+        "بانک ملت",
+        "حساب:3184402917",
+        "برداشت:250,000",
+        "مانده:-1,750,000",
+        "1405/06/14-09:41"
+      ],
+      "source": "variation",
+      "note": "A minus sign before the balance means the account is overdrawn; the balance stays negative.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "MELLAT",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 250000,
+        "balance": -1750000,
+        "fee": null,
+        "unit": "none",
+        "channel": "unknown",
+        "account": "account:2917",
+        "counterparty": null,
+        "date": "1405-06-14 09:41"
+      }
+    },
+    {
+      "id": "shape-overdrawn-balance-trailing-minus",
+      "sender": "6037",
+      "body": [
+        "بانك ملي ايران",
+        "انتقال:200,000-",
+        "حساب:0101234567008",
+        "مانده:1,250,000-",
+        "0914-09:41"
+      ],
+      "source": "variation",
+      "note": "Signs behind numbers apply to the balance too: `1,250,000-` is a negative balance.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "MELLI",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 200000,
+        "balance": -1250000,
+        "fee": null,
+        "unit": "none",
+        "channel": "transfer",
+        "account": "account:7008",
+        "counterparty": null,
+        "date": "?-09-14 09:41"
+      }
     }
   ]
 }
