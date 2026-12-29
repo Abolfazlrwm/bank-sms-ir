@@ -1,6 +1,6 @@
 {
   "name": "bank-sms-ir",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Parse Iranian bank SMS (Mellat, Melli, Saderat, Saman, Blu, Pasargad...) into structured transactions. Offline, zero dependencies, browser + Node.",
   "keywords": [
     "iran",

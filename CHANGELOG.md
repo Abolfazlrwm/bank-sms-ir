@@ -5,9 +5,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-29
+
 ### Fixed
 
-- Keep the minus sign on an overdrawn balance (`مانده:-1,750,000`, `مانده:1,750,000-`). All three parsers used to report it as a positive balance.
+- Keep the minus sign on an overdrawn balance (`مانده:-1,750,000`, `مانده:1,750,000-`). All three parsers used to report it as a positive balance (#19).
+
+### Using this release
+
+Download `bank_sms_ir-0.3.2-py3-none-any.whl` for Python or `bank-sms-ir-0.3.2.tgz` for Node; on Android use `com.github.Abolfazlrwm:bank-sms-ir:v0.3.2` from JitPack. `balance` can now be negative; no other output change.
 
 ## [0.3.1] - 2026-12-15
 
@@ -49,7 +55,8 @@ Download `bank_sms_ir-0.3.1-py3-none-any.whl` for Python or `bank-sms-ir-0.3.1.t
 - Golden corpus of 50 cases and a Python ⇄ TypeScript differential test over 1,500 inputs.
 - Persian web playground with an in-browser anonymiser and one-click sample submission.
 
-[Unreleased]: https://github.com/Abolfazlrwm/bank-sms-ir/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/Abolfazlrwm/bank-sms-ir/compare/v0.3.2...HEAD
+[0.3.2]: https://github.com/Abolfazlrwm/bank-sms-ir/releases/tag/v0.3.2
 [0.3.1]: https://github.com/Abolfazlrwm/bank-sms-ir/releases/tag/v0.3.1
 [0.3.0]: https://github.com/Abolfazlrwm/bank-sms-ir/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Abolfazlrwm/bank-sms-ir/releases/tag/v0.2.0
