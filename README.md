@@ -24,7 +24,7 @@ Offline · zero dependencies · **Python, TypeScript and Kotlin** from one spec 
 
 Every Iranian bank notifies you by SMS — and every bank writes it differently: labels glued to
 figures (`برداشت500,000,000`), signs *behind* numbers (`4,100,000-`), Arabic `ي/ك`, Persian digits,
-two-digit years, masked balances, `پرید` / `نشست` instead of «withdrawal / deposit»…
+two-digit years, masked or overdrawn balances (`مانده:-1,750,000`), `پرید` / `نشست` instead of «withdrawal / deposit»…
 
 `bank-sms-ir` turns all of that into one clean object:
 
@@ -51,7 +51,7 @@ implementation in an offline Android expense ledger. Try a built-in example rath
 - **Rejects what is not a transaction.** OTPs, dynamic passwords that *name an amount*, pending transfers,
   wallet promos, adverts (`موجودیت` is not `موجودی`).
 - **Three implementations, checked on shared inputs.** Python, TypeScript and Kotlin share `spec/banks.json` and the golden corpus;
-  CI runs a differential test over **1,770 test inputs** (59 [base cases](spec/corpus/), each run in 10 text variants and 3 sender modes) and requires identical output.
+  CI runs a differential test over **1,830 test inputs** (61 [base cases](spec/corpus/), each run in 10 text variants and 3 sender modes) and requires identical output.
 - **Review before sharing.** `anonymize()` randomises many figures but keeps dates and times.
   Prefer synthetic examples. Review remaining names, locations and the sender before creating a public issue.
 - **Runs anywhere.** Android (Kotlin), Node, browsers, servers. The demo parses entirely in your browser.
@@ -60,16 +60,16 @@ implementation in an offline Android expense ledger. Try a built-in example rath
 
 Download the wheel for Python or the npm tarball for TypeScript from the
 [same GitHub release](https://github.com/Abolfazlrwm/bank-sms-ir/releases/latest).
-For version 0.3.1, run the appropriate command in the download directory:
+For version 0.3.2, run the appropriate command in the download directory:
 
 ```bash
-python -m pip install ./bank_sms_ir-0.3.1-py3-none-any.whl
-npm install ./bank-sms-ir-0.3.1.tgz
+python -m pip install ./bank_sms_ir-0.3.2-py3-none-any.whl
+npm install ./bank-sms-ir-0.3.2.tgz
 ```
 
 ```kotlin
 // Android / JVM — settings.gradle.kts: repositories { maven("https://jitpack.io") }
-implementation("com.github.Abolfazlrwm:bank-sms-ir:v0.3.1")
+implementation("com.github.Abolfazlrwm:bank-sms-ir:v0.3.2")
 ```
 
 For a development checkout use `python -m pip install ./python` or run
