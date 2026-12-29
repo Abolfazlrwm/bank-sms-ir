@@ -245,6 +245,12 @@ const rial = (money: Money, fallbackUnit: Unit = "none"): number => {
   return unit === "toman" ? money.value * 10 : money.value;
 };
 
+// A minus sign on the balance figure means the account is overdrawn.
+const signedBalance = (money: Money, fallbackUnit: Unit): number => {
+  const value = rial(money, fallbackUnit);
+  return money.sign === "-" ? -value : value;
+};
+
 /**
  * Parse one Iranian bank SMS.
  *
@@ -319,7 +325,7 @@ export function parse(text: string, options: ParseOptions = {}): ParsedSms | nul
     senderVerified: verified,
     direction,
     amount: amount ? rial(amount) : null,
-    balance: balanceMoney ? rial(balanceMoney, amount ? amount.unit : "none") : null,
+    balance: balanceMoney ? signedBalance(balanceMoney, amount ? amount.unit : "none") : null,
     fee: fees[0] ? rial(fees[0]) : null,
     unit,
     channel: kind === "transaction" ? channelOf(normalized) : "unknown",

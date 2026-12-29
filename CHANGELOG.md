@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Keep the minus sign on an overdrawn balance (`مانده:-1,750,000`, `مانده:1,750,000-`). All three parsers used to report it as a positive balance.
+
 ## [0.3.1] - 2026-12-15
 
 ### Fixed
