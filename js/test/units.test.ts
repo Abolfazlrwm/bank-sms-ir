@@ -90,6 +90,7 @@ describe("anonymize", () => {
     assert.ok(!out.includes("مریم") && out.includes("کاربر عزیز"));
     assert.ok(out.includes("https://app.blubank.com/…") && !out.includes("id=123"));
     assert.ok(out.includes("۱۸:۳۲") && out.includes("۱۴۰۵.۰۶.۱۱"));
+    assert.equal(anonymize("ساعت:۱۸:۳۲", 7), "ساعت:۱۸:۳۲");
   });
   test("anonymized message parses the same way", () => {
     const original = parse(body, { sender: "0999 998 7641" });

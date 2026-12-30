@@ -19,6 +19,7 @@ import {
   REJECT,
   ROUTE_WORDS,
   SLASH_REF,
+  TEJARAT_CARD_TRANSFER,
   TIME,
   UNIT_AFTER,
   URL,
@@ -218,7 +219,7 @@ function extractMoney(masked: string): Money[] {
   return found;
 }
 
-function directionOf(text: string, amount: Money): Direction | null {
+function directionOf(text: string, amount: Money, bank: Bank | null): Direction | null {
   if (amount.sign === "+") return "in";
   if (amount.sign === "-") return "out";
   const hits = [...text.matchAll(DIRECTION_WORDS)].map(
@@ -228,8 +229,12 @@ function directionOf(text: string, amount: Money): Direction | null {
   if (kinds.size === 1) return [...kinds][0] as Direction;
   if (hits.length === 0) {
     const route = ROUTE_WORDS.exec(text);
-    if (route === null) return null;
-    return route[1] === "از" ? "out" : "in";
+    if (route) return route[1] === "از" ? "out" : "in";
+    if (bank?.id === "TEJARAT") {
+      const transfer = TEJARAT_CARD_TRANSFER.exec(text.slice(0, amount.start));
+      if (transfer) return transfer[1] === "از شتابی" ? "out" : "in";
+    }
+    return null;
   }
   const before = hits.filter(([position]) => position < amount.start).map(([, kind]) => kind);
   return before.length > 0 ? (before[before.length - 1] as Direction) : (hits[0] as [number, Direction])[1];
@@ -292,7 +297,7 @@ export function parse(text: string, options: ParseOptions = {}): ParsedSms | nul
   }
 
   let amount: Money | null = amounts[0] ?? null;
-  let direction = amount ? directionOf(normalized, amount) : null;
+  let direction = amount ? directionOf(normalized, amount, bank) : null;
   const balanceMoney = balances[0] ?? null;
 
   let kind: ParsedSms["kind"];

@@ -17,7 +17,7 @@ internal object Patterns {
         "mmdd" to Regex("(?<![0-9])([0-9]{2})([0-9]{2})[ ]*-[ ]*([0-9]{1,2}):([0-9]{2})(?![0-9:])"),
         "md" to Regex("(?<![0-9/])([0-9]{1,2})/([0-9]{1,2})(?![0-9/])" + TIME_TAIL),
     )
-    val TIME = Regex("(?<![0-9:])([0-9]{1,2}):([0-9]{2})(?::([0-9]{2}))?(?![0-9:])")
+    val TIME = Regex("(?:(?<![0-9:])|(?<=ساعت:))([0-9]{1,2}):([0-9]{2})(?::([0-9]{2}))?(?![0-9:])")
 
     val ACCOUNT_LABELED = Regex(
         "(?<![$LETTER])(حساب|سپرده|کارت)[ ]*:?[ ]*([0-9*]+(?:[-.][0-9*]+)*)(?![0-9*,]|[ ]*(?:ریال|تومان))",
@@ -43,6 +43,9 @@ internal object Patterns {
     val INCOMING = setOf("بازپرداخت", "واریز", "نشست", "دریافت", "سود", "عودت", "برگشت", "ابطال")
     // Weaker evidence, used only when no direction word is present.
     val ROUTE_WORDS = Regex("(از|به)[ ]+(?:حساب|کارت|سپرده)")
+    val TEJARAT_CARD_TRANSFER = Regex(
+        """(?:^|\n)کارت:[ ]*[0-9*]{4,}[ ]*\nنوع تراکنش:[ ]*انتقال (از شتابی|به محلی)[ ]*\nمبلغ:[ ]*\z""",
+    )
 
     val CHANNELS: List<Pair<Channel, Regex>> = listOf(
         Channel.FEE to Regex("کارمزد"),

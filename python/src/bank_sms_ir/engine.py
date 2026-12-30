@@ -1,11 +1,7 @@
-"""The parser: one bank SMS in, one structured :class:`ParsedSms` (or ``None``) out.
+"""Parse transactions and balance notices from Iranian bank SMS messages.
 
-The algorithm is deliberately bank-agnostic. Rather than one regex per bank, it reads the
-vocabulary every Iranian bank shares (برداشت / واریز / مانده / حساب / کارت ...) and
-removes everything that only *looks* like money first: dates, times, account numbers,
-masked runs and links. What is left are money candidates, which are classified by the
-label right in front of them. Every rule here is mirrored 1:1 in the TypeScript port and
-both are checked against the same golden corpus in ``spec/corpus``.
+Mask dates and account references before looking for monetary values. A bank's
+transaction type can resolve a direction left open by the amount and wording.
 """
 
 from __future__ import annotations
@@ -33,7 +29,7 @@ DATE_PATTERNS = (
     ("mmdd", re.compile(r"(?<![0-9])([0-9]{2})([0-9]{2})[ ]*-[ ]*([0-9]{1,2}):([0-9]{2})(?![0-9:])")),
     ("md", re.compile(r"(?<![0-9/])([0-9]{1,2})/([0-9]{1,2})(?![0-9/])" + TIME_TAIL)),
 )
-TIME = re.compile(r"(?<![0-9:])([0-9]{1,2}):([0-9]{2})(?::([0-9]{2}))?(?![0-9:])")
+TIME = re.compile(r"(?:(?<![0-9:])|(?<=ساعت:))([0-9]{1,2}):([0-9]{2})(?::([0-9]{2}))?(?![0-9:])")
 
 ACCOUNT_LABELED = re.compile(
     f"(?<![{LETTER}])(حساب|سپرده|کارت)[ ]*:?[ ]*([0-9*]+(?:[-.][0-9*]+)*)(?![0-9*,]|[ ]*(?:ریال|تومان))"
@@ -58,6 +54,9 @@ DIRECTION_WORDS = re.compile("بازپرداخت|واریز|نشست|دریاف�
 INCOMING = frozenset({"بازپرداخت", "واریز", "نشست", "دریافت", "سود", "عودت", "برگشت", "ابطال"})
 # Weaker evidence, used only when no direction word is present: "from (our) account" vs "to account".
 ROUTE_WORDS = re.compile("(از|به)[ ]+(?:حساب|کارت|سپرده)")
+TEJARAT_CARD_TRANSFER = re.compile(
+    r"(?:^|\n)کارت:[ ]*[0-9*]{4,}[ ]*\nنوع تراکنش:[ ]*انتقال (از شتابی|به محلی)[ ]*\nمبلغ:[ ]*\Z"
+)
 
 CHANNELS = (
     ("fee", re.compile("کارمزد")),
@@ -349,7 +348,7 @@ def _extract_money(masked: str) -> list[_Money]:
     return found
 
 
-def _direction(text: str, amount: _Money) -> Optional[str]:
+def _direction(text: str, amount: _Money, bank: Optional[Bank]) -> Optional[str]:
     if amount.sign == "+":
         return "in"
     if amount.sign == "-":
@@ -360,9 +359,13 @@ def _direction(text: str, amount: _Money) -> Optional[str]:
         return kinds.pop()
     if not hits:
         route = ROUTE_WORDS.search(text)
-        if route is None:
-            return None
-        return "out" if route.group(1) == "از" else "in"
+        if route:
+            return "out" if route.group(1) == "از" else "in"
+        if bank and bank.id == "TEJARAT":
+            transfer = TEJARAT_CARD_TRANSFER.search(text, 0, amount.start)
+            if transfer:
+                return "out" if transfer.group(1) == "از شتابی" else "in"
+        return None
     before = [kind for position, kind in hits if position < amount.start]
     return before[-1] if before else hits[0][1]
 
@@ -427,7 +430,7 @@ def parse(text: str, sender: Optional[str] = None, *, strict: bool = True) -> Op
         amounts, fees = fees[:1], fees[1:]
 
     amount = amounts[0] if amounts else None
-    direction = _direction(normalized, amount) if amount else None
+    direction = _direction(normalized, amount, bank) if amount else None
     balance_money = balances[0] if balances else None
 
     if amount is not None and direction is not None:

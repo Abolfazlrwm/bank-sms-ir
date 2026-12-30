@@ -133,6 +133,7 @@ class TestAnonymize:
         assert "مریم" not in out and "کاربر عزیز" in out
         assert "id=123" not in out and "https://app.blubank.com/…" in out
         assert "۱۸:۳۲" in out and "۱۴۰۵.۰۶.۱۱" in out
+        assert anonymize("ساعت:۱۸:۳۲", seed=7) == "ساعت:۱۸:۳۲"
 
     def test_persian_digits_stay_persian(self) -> None:
         out = anonymize(self.BODY, seed=7)

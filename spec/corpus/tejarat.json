@@ -1,0 +1,235 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "tejarat-pos-withdrawal",
+      "sender": "TejaratBank",
+      "body": [
+        "*بانک تجارت* ",
+        "حساب: 8909693682306 ",
+        "برداشت: 17,568 ریال ",
+        "از طريق: پایانه فروش  ",
+        "مانده: 6,952,262 ریال ",
+        "1402/02/09",
+        "16:23"
+      ],
+      "source": "observed-shape",
+      "note": "The account precedes the debit. The POS channel is on a separate line.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "TEJARAT",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 17568,
+        "balance": 6952262,
+        "fee": null,
+        "unit": "rial",
+        "channel": "pos",
+        "account": "account:2306",
+        "counterparty": null,
+        "date": "1402-02-09 16:23"
+      }
+    },
+    {
+      "id": "tejarat-shetab-deposit",
+      "sender": "TejaratBank",
+      "body": [
+        "*بانک تجارت*  ",
+        "حساب: 1910769173691  ",
+        "واریز: 7,297,991 ریال  ",
+        "از طريق: شتاب   ",
+        "مانده: 84,249,837 ریال  ",
+        "1402/01/25 ",
+        "07:03"
+      ],
+      "source": "observed-shape",
+      "note": "The credit is explicit. Shetab names the network, not the type of transfer.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "TEJARAT",
+        "senderVerified": true,
+        "direction": "in",
+        "amount": 7297991,
+        "balance": 84249837,
+        "fee": null,
+        "unit": "rial",
+        "channel": "unknown",
+        "account": "account:3691",
+        "counterparty": null,
+        "date": "1402-01-25 07:03"
+      }
+    },
+    {
+      "id": "tejarat-salary-deposit",
+      "sender": "TejaratBank",
+      "body": [
+        "*بانک تجارت* ",
+        "حساب: 1012803404896 ",
+        "واریز حقوق : 596,339,163 ریال ",
+        "از طريق: شعبه  ",
+        "کدشعبه: 8190",
+        "مانده: 852,683,328 ریال ",
+        "1402/09/03",
+        "08:36"
+      ],
+      "source": "observed-shape",
+      "note": "A branch code separates the salary credit from the balance. It is not a second amount.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "TEJARAT",
+        "senderVerified": true,
+        "direction": "in",
+        "amount": 596339163,
+        "balance": 852683328,
+        "fee": null,
+        "unit": "rial",
+        "channel": "unknown",
+        "account": "account:4896",
+        "counterparty": null,
+        "date": "1402-09-03 08:36"
+      }
+    },
+    {
+      "id": "tejarat-card-purchase",
+      "sender": "TejaratBank",
+      "body": [
+        "بانک تجارت",
+        "شماره کارت: 9191****262127",
+        "نوع تراکنش: خريد شتابي",
+        "مبلغ: 107,136 ريال",
+        "از طريق: فروشگاهی",
+        "مانده: 466,478 ريال",
+        "تاريخ:1402/06/14",
+        "ساعت:18:32"
+      ],
+      "source": "observed-shape",
+      "note": "The date and time have separate labels, with no space after either colon.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "TEJARAT",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 107136,
+        "balance": 466478,
+        "fee": null,
+        "unit": "rial",
+        "channel": "pos",
+        "account": "card:2127",
+        "counterparty": null,
+        "date": "1402-06-14 18:32"
+      }
+    },
+    {
+      "id": "tejarat-card-shetab-out",
+      "sender": "TejaratBank",
+      "body": [
+        "بانک تجارت",
+        "کارت: 1305****135083",
+        "نوع تراکنش: انتقال از شتابي",
+        "مبلغ: 765,582,828 ريال",
+        "مانده: 1,784,710,715 ريال",
+        "1402/07/11 - 15:26"
+      ],
+      "source": "observed-shape",
+      "note": "The type «انتقال از شتابي» marks an unsigned debit from the masked card.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "TEJARAT",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 765582828,
+        "balance": 1784710715,
+        "fee": null,
+        "unit": "rial",
+        "channel": "transfer",
+        "account": "card:5083",
+        "counterparty": null,
+        "date": "1402-07-11 15:26"
+      }
+    },
+    {
+      "id": "tejarat-card-local-in",
+      "sender": "TejaratBank",
+      "body": [
+        "بانک تجارت",
+        "کارت: 3414****529743",
+        "نوع تراکنش: انتقال به محلی",
+        "مبلغ: 3,933,959,764 ريال",
+        "مانده: 9,663,763,652 ريال",
+        "1402/07/12 - 09:18"
+      ],
+      "source": "observed-shape",
+      "note": "The type «انتقال به محلی» marks an unsigned credit to the masked card.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "TEJARAT",
+        "senderVerified": true,
+        "direction": "in",
+        "amount": 3933959764,
+        "balance": 9663763652,
+        "fee": null,
+        "unit": "rial",
+        "channel": "transfer",
+        "account": "card:9743",
+        "counterparty": null,
+        "date": "1402-07-12 09:18"
+      }
+    },
+    {
+      "id": "tejarat-unlabelled-transfer",
+      "sender": "TejaratBank",
+      "body": [
+        "بانک تجارت",
+        "کارت: 1305****135083",
+        "انتقال از شتابي",
+        "مبلغ: 765,582,828 ريال",
+        "مانده: 1,784,710,715 ريال",
+        "1402/07/11 - 15:26"
+      ],
+      "source": "variation",
+      "note": "Without the transaction type label, only the balance is unambiguous.",
+      "expect": {
+        "kind": "balance",
+        "bank": "TEJARAT",
+        "senderVerified": true,
+        "direction": null,
+        "amount": null,
+        "balance": 1784710715,
+        "fee": null,
+        "unit": "rial",
+        "channel": "unknown",
+        "account": "card:5083",
+        "counterparty": null,
+        "date": "1402-07-11 15:26"
+      }
+    },
+    {
+      "id": "tejarat-conflicting-sender",
+      "sender": "Bank Mellat",
+      "body": [
+        "بانک تجارت",
+        "کارت: 3414****529743",
+        "نوع تراکنش: انتقال به محلی",
+        "مبلغ: 3,933,959,764 ريال",
+        "مانده: 9,663,763,652 ريال",
+        "1402/07/12 - 09:18"
+      ],
+      "source": "variation",
+      "note": "A different registered sender overrides the Tejarat header. Do not infer a credit from the card label.",
+      "expect": {
+        "kind": "balance",
+        "bank": "MELLAT",
+        "senderVerified": true,
+        "direction": null,
+        "amount": null,
+        "balance": 9663763652,
+        "fee": null,
+        "unit": "rial",
+        "channel": "unknown",
+        "account": "card:9743",
+        "counterparty": null,
+        "date": "1402-07-12 09:18"
+      }
+    }
+  ]
+}
