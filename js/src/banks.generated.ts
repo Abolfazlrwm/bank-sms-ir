@@ -197,7 +197,8 @@ export const BANK_RECORDS: readonly BankRecord[] = [
     "fa": "بانک سپه",
     "en": "Bank Sepah",
     "senders": [
-      "SEPAH BANK"
+      "SEPAH BANK",
+      "986715000"
     ],
     "markers": [
       "بانک سپه"

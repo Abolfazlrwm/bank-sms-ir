@@ -5,8 +5,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Recognize `986715000` alongside `SEPAH BANK` for Bank Sepah alerts. Strict mode previously rejected the numeric sender.
+
 ### Fixed
 
+- Read account, deposit and card numbers after a fullwidth colon, as in the Sepah `حساب：` label.
 - Read Tejarat card transfers labelled `انتقال از شتابی` (debit) or `انتقال به محلی` (credit) as transactions instead of balance notices.
 - Parse times written directly after `ساعت:` and preserve them during anonymization.
 

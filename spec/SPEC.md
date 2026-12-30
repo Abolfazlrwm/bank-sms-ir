@@ -13,7 +13,7 @@ These rules and the golden corpus define the expected output of the Python, Type
 | `strict` | When a sender is given but unknown: `true` → `null`; `false` → bank guessed from the body, `senderVerified = false`. |
 
 **Security rule.** Only results with `senderVerified: true` may move money in a ledger.
-Anyone can send an SMS whose body *looks* like a bank message.
+A sender match is not proof of payment. Anyone can send an SMS whose body *looks* like a bank message.
 
 ## 2. Output (canonical JSON)
 
@@ -53,6 +53,7 @@ They describe what the SMS says, not who actually processed a payment. Fixtures 
 2. **Identify the bank** — by sender key (lettered headers compared whole; numeric senders fold `+98`/`0098`/`0`), else by body markers (unverified).
 3. **Reject** non-transactions (whole-word `رمز` — note `کارمزد` contains it —, one-time codes, pending).
 4. **Remove look-alikes**, in order: links → dates and times → labelled accounts/cards (`حساب`, `کارت`, `سپرده`) → dashed/dotted account numbers → slashed references → mask runs.
+   The labels `حساب`, `سپرده` and `کارت` can precede a number with no colon, `:` or `：` (U+FF1A).
    A time can follow its label without a space (`ساعت:18:32`). The anonymizer leaves it intact.
 5. **Money candidates** — grouped numbers, or bare numbers with a unit, sign, or money label right before them.
 6. **Classify** each candidate by the label right before it on the same line: `مانده/موجودی` → balance (unless the gap says `کیف / بدهی / وام / تسهیلات / قسط / اعتبار`), `کارمزد` → fee, `معادل` → ignored, otherwise amount. A sign on a balance figure is kept (`مانده:-1,750,000` or `مانده:1,750,000-` → `-1750000`).
@@ -85,6 +86,15 @@ The [Tejarat cases](corpus/tejarat.json) follow the card and POS layouts reporte
 and the Shetab and payroll deposits in
 [nos486/realrate](https://github.com/nos486/realrate/blob/db203be7d5b411d97d29852dc780878cc16cb6e8/api/tests/unit/bankSms.test.js#L124-L143).
 All account and card digits, amounts, branch codes, dates and times were replaced.
+
+The [Sepah cases](corpus/sepah.json) use the sender `986715000` reported with deposits and purchases in
+[HamedAlinzh/Expense-Manager](https://github.com/HamedAlinzh/Expense-Manager/tree/9d49fa0f201b7834d4a7c84f9820a0863eafd5d6/fixtures/sms/sepah).
+[AshkanRafiee/balance](https://github.com/AshkanRafiee/balance/blob/d36f9a2cd6a50f8da87c11610c4b4abfea0eb164/app/src/androidTest/java/com/ashkanrafiee/balance/SepahBankTest.java#L155-L165)
+also associates this exact sender with Sepah. The
+[reported Paya layout](https://github.com/AshkanRafiee/balance/blob/d36f9a2cd6a50f8da87c11610c4b4abfea0eb164/app/src/androidTest/java/com/ashkanrafiee/balance/SepahMessages.java#L67-L75)
+uses the `SEPAH BANK` header and a fullwidth colon after `حساب`. The examples retain the sender IDs
+but replace the financial figures, references and timestamps. A date without a year leaves both
+`date.year` and `date.gregorian` null.
 
 ## 5. Parity
 

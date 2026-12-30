@@ -32,7 +32,6 @@ def test_corpus_covers_every_bank_with_senders() -> None:
     assert missing <= {
         "PARSIAN",
         "DEY",
-        "SEPAH",
         "KESHAVARZI",
         "POST_BANK",
         "MASKAN",
