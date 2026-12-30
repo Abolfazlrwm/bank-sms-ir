@@ -1,0 +1,184 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "sepah-deposit",
+      "sender": "986715000",
+      "body": [
+        "بانک سپه",
+        "واريز:146,827,702ريال",
+        "حساب:4519701746578",
+        "مانده:823,989,861",
+        "3/19-08:46"
+      ],
+      "source": "observed-shape",
+      "note": "The unit touches the deposit amount. The short date has no year.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SEPAH",
+        "senderVerified": true,
+        "direction": "in",
+        "amount": 146827702,
+        "balance": 823989861,
+        "fee": null,
+        "unit": "rial",
+        "channel": "unknown",
+        "account": "account:6578",
+        "counterparty": null,
+        "date": "?-03-19 08:46"
+      }
+    },
+    {
+      "id": "sepah-deposit-pol",
+      "sender": "986715000",
+      "body": [
+        "بانک سپه",
+        "واريز:541,772,580ريال",
+        "حساب:9635412944193",
+        "مانده:554,870,510",
+        "6/22-14:57",
+        "دستورپرداخت وارده پل کدپيگيري 9991732074903109"
+      ],
+      "source": "observed-shape",
+      "note": "The word «پرداخت» occurs inside «دستورپرداخت» after the credit. The final 16 digits are a tracking code.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SEPAH",
+        "senderVerified": true,
+        "direction": "in",
+        "amount": 541772580,
+        "balance": 554870510,
+        "fee": null,
+        "unit": "rial",
+        "channel": "unknown",
+        "account": "account:4193",
+        "counterparty": null,
+        "date": "?-06-22 14:57"
+      }
+    },
+    {
+      "id": "sepah-pos-purchase",
+      "sender": "986715000",
+      "body": [
+        "بانک سپه",
+        "خريد پايانه فروش: 846,743",
+        "حساب : 9265721062092 ",
+        "مانده:4,303,118",
+        "5/24-19:32"
+      ],
+      "source": "observed-shape",
+      "note": "The purchase and balance have no printed unit. Spaces surround the account separator.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SEPAH",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 846743,
+        "balance": 4303118,
+        "fee": null,
+        "unit": "none",
+        "channel": "pos",
+        "account": "account:2092",
+        "counterparty": null,
+        "date": "?-05-24 19:32"
+      }
+    },
+    {
+      "id": "sepah-internet-purchase",
+      "sender": "986715000",
+      "body": [
+        "بانک سپه",
+        "خريد اينترنتي: 369,373,849",
+        "حساب : 1641859926412 ",
+        "مانده:458,128",
+        "2/15-12:03"
+      ],
+      "source": "observed-shape",
+      "note": "The online purchase is a debit even though the amount has no sign or currency suffix.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SEPAH",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 369373849,
+        "balance": 458128,
+        "fee": null,
+        "unit": "none",
+        "channel": "pos",
+        "account": "account:6412",
+        "counterparty": null,
+        "date": "?-02-15 12:03"
+      }
+    },
+    {
+      "id": "sepah-paya",
+      "sender": "SEPAH BANK",
+      "body": [
+        "بانك سپه",
+        "واريز:34٬296٬120ريال",
+        "حساب：3822580451790",
+        "مانده:845٬106٬700",
+        "٧/٨-٩:٤١",
+        "انتقال وجه پايا"
+      ],
+      "source": "observed-shape",
+      "note": "The account label uses a fullwidth colon. The date uses Arabic-Indic digits and has no year.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SEPAH",
+        "senderVerified": true,
+        "direction": "in",
+        "amount": 34296120,
+        "balance": 845106700,
+        "fee": null,
+        "unit": "rial",
+        "channel": "paya",
+        "account": "account:1790",
+        "counterparty": null,
+        "date": "?-07-08 09:41"
+      }
+    },
+    {
+      "id": "sepah-prefixed-sender",
+      "sender": "Tel986715000",
+      "body": [
+        "بانک سپه",
+        "واريز:146,827,702ريال",
+        "حساب:4519701746578",
+        "مانده:823,989,861",
+        "3/19-08:46"
+      ],
+      "source": "variation",
+      "note": "Adding letters to the numeric sender must not pass strict mode.",
+      "expect": null
+    },
+    {
+      "id": "sepah-tracking-reference",
+      "sender": "SEPAH BANK",
+      "body": [
+        "بانك سپه",
+        "واريز:34٬296٬120ريال",
+        "کدپيگيري：3822580451790",
+        "مانده:845٬106٬700",
+        "٧/٨-٩:٤١",
+        "انتقال وجه پايا"
+      ],
+      "source": "variation",
+      "note": "Replacing the account label with a tracking label must leave the account unset.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SEPAH",
+        "senderVerified": true,
+        "direction": "in",
+        "amount": 34296120,
+        "balance": 845106700,
+        "fee": null,
+        "unit": "rial",
+        "channel": "paya",
+        "account": null,
+        "counterparty": null,
+        "date": "?-07-08 09:41"
+      }
+    }
+  ]
+}
