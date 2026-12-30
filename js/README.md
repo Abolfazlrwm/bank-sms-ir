@@ -1,24 +1,34 @@
-# bank-sms-ir (TypeScript)
+# bank-sms-ir for TypeScript and JavaScript
 
-Parse Iranian bank SMS into structured transactions. Zero dependencies, ESM, typed, Node ≥ 18 and browsers.
+Parse Iranian bank SMS messages offline in Node.js 18+ or a browser bundle.
+The package ships ES modules and TypeScript types with no runtime dependencies.
 
-```bash
-npm install bank-sms-ir
+Download the npm tarball from [GitHub release v0.3.2](https://github.com/Abolfazlrwm/bank-sms-ir/releases/tag/v0.3.2)
+and run this in your project, adjusting the path to the downloaded file:
+
+```sh
+npm install ./bank-sms-ir-0.3.2.tgz
 ```
 
 ```ts
-import { parse, anonymize } from "bank-sms-ir";
+import { parse } from "bank-sms-ir";
 
-const tx = parse(smsBody, { sender: "B.Pasargad" });
-if (tx?.senderVerified && tx.kind === "transaction") {
-  tx.direction; // "in" | "out"
-  tx.amount;    // Rial, always
-  tx.balance;   // Rial or null
-  tx.date?.gregorian;
+const sms = "واریز مبلغ 250,000 تومان\nمانده 3,000,000 تومان";
+const tx = parse(sms, { sender: "0999 998 7641" });
+if (tx?.kind === "transaction" && tx.senderVerified) {
+  console.log(tx.direction, tx.amount, tx.balance);
 }
-
-const safe = anonymize(smsBody); // share this, never the original
 ```
 
-Output is byte-for-byte identical to the Python package (verified in CI over 1,770 inputs).
-Docs, spec and live demo: https://github.com/Abolfazlrwm/bank-sms-ir
+This prints `in 2500000 30000000`. The amounts are in rials, even though `tx.unit`
+is `"toman"`. A balance notice has `null` for both `amount` and `direction`.
+
+`parse` returns `null` for an unrecognized message or, by default, an unknown sender.
+If you omit `sender` or pass `strict: false` for an unknown sender, the parser tries
+to identify the bank from the text. `senderVerified` indicates a sender ID match,
+not proof of payment.
+
+The result can contain full account or card numbers. The package also exports
+`anonymize`. Review its output before sharing it: dates, times, names and locations may remain.
+
+[Output fields](https://github.com/Abolfazlrwm/bank-sms-ir/blob/main/spec/SPEC.md) · [Project documentation](https://github.com/Abolfazlrwm/bank-sms-ir) · [Browser demo](https://abolfazlrwm.github.io/bank-sms-ir/)
