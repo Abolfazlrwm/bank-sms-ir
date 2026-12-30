@@ -2,12 +2,18 @@
 
 Parse Iranian bank SMS messages offline with Python 3.10 or later. No runtime dependencies.
 
-Download the wheel from [GitHub release v0.3.2](https://github.com/Abolfazlrwm/bank-sms-ir/releases/tag/v0.3.2)
-and install it from the download directory:
+## Install
+
+Install from [PyPI](https://pypi.org/project/bank-sms-ir/) and check the version:
 
 ```sh
-python -m pip install ./bank_sms_ir-0.3.2-py3-none-any.whl
+python -m pip install bank-sms-ir
+python -m bank_sms_ir --version
 ```
+
+The package name uses hyphens (`bank-sms-ir`); the import uses underscores (`bank_sms_ir`).
+
+## Parse a transaction
 
 ```python
 from bank_sms_ir import parse
@@ -24,14 +30,25 @@ is `"toman"`. Use `tx.to_dict()` to get the [JSON fields](https://github.com/Abo
 `parse` returns `None` for an unrecognized message or, by default, an unknown sender.
 Without a sender, or with `strict=False` for an unknown sender, the parser tries to
 identify the bank from the text. `sender_verified` indicates a sender ID match,
-not proof of payment. A balance notice has no transaction amount or direction.
+not proof of payment.
 
 ## Command line
 
+Try a balance notice without a file:
+
 ```sh
-bank-sms-ir parse --sender "0999 998 7641" < sample.txt
+python -m bank_sms_ir parse --sender "0999 992 0000" "مانده حساب شما: 9,000,000 ریال"
+```
+
+The result has `"balance": 9000000`. Both `amount` and `direction` are `null`.
+Run `bank-sms-ir banks --json` to list bank IDs and names.
+
+For private messages, use standard input to keep the text out of your shell history.
+In Bash, redirect a UTF-8 file containing one message:
+
+```sh
+bank-sms-ir parse < sample.txt
 bank-sms-ir anonymize < sample.txt
-bank-sms-ir banks --json
 ```
 
 The parsed output can contain full account or card numbers. Review any anonymized

@@ -1,6 +1,6 @@
 # bank-sms-ir
 
-[فارسی](README.fa.md) · [Browser demo](https://abolfazlrwm.github.io/bank-sms-ir/) · [Specification](spec/SPEC.md) · [Changelog](CHANGELOG.md)
+[فارسی](README.fa.md) · [Install](#install) · [Browser demo](https://abolfazlrwm.github.io/bank-sms-ir/) · [Specification](spec/SPEC.md) · [Changelog](CHANGELOG.md)
 
 Extract transactions and balances from Iranian bank SMS messages in Python, TypeScript
 or Kotlin. Pass one message and, if available, its sender ID. The parser accepts
@@ -41,14 +41,19 @@ unit in `unit`:
 
 ## Install
 
-For [v0.3.2](https://github.com/Abolfazlrwm/bank-sms-ir/releases/tag/v0.3.2), download the wheel or npm tarball from GitHub Releases rather than installing by name.
 The Python and JavaScript packages have no runtime dependencies.
 
-**Python 3.10 or later** — run this from the directory containing the wheel:
+**Python 3.10 or later**
+
+Install from [PyPI](https://pypi.org/project/bank-sms-ir/) and check the version with the same interpreter:
 
 ```sh
-python -m pip install ./bank_sms_ir-0.3.2-py3-none-any.whl
+python -m pip install bank-sms-ir
+python -m bank_sms_ir --version
 ```
+
+Use `bank-sms-ir` with pip and `bank_sms_ir` in Python. The [GitHub release](https://github.com/Abolfazlrwm/bank-sms-ir/releases/tag/v0.3.2)
+includes a wheel for offline installation and the JavaScript tarball used below.
 
 **TypeScript / JavaScript** — the package uses ES modules for Node.js 18+ and browser bundlers.
 Run this in your project, adjusting the path to the downloaded tarball:
@@ -83,12 +88,14 @@ if tx is not None and tx.kind == "transaction" and tx.sender_verified:
     print(tx.direction, tx.amount, tx.balance)
 ```
 
-Use `tx.to_dict()` for the JSON field names shown above. The Python package also
-installs a CLI that reads one message from standard input:
+`tx.to_dict()` returns a dictionary with the [JSON field names shown above](#example).
+To try the command line without a file, use this sample balance notice:
 
 ```sh
-bank-sms-ir parse --sender "0999 998 7641" < sample.txt
+python -m bank_sms_ir parse --sender "0999 992 0000" "مانده حساب شما: 9,000,000 ریال"
 ```
+
+The CLI returns `"kind": "balance"`. The 9,000,000 rials are the account balance, not a deposit.
 
 ### TypeScript / JavaScript
 
@@ -156,7 +163,7 @@ a particular layout, not every message a bank sends.
 ## Reporting a message format
 
 Do not post a personal SMS or its parsed JSON. The output can contain full account
-or card numbers. To prepare a sample locally, use the Python CLI:
+or card numbers. In Bash, pass a UTF-8 file containing one message to the Python CLI:
 
 ```sh
 bank-sms-ir anonymize < sample.txt
