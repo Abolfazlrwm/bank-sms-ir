@@ -41,11 +41,7 @@ private class DateParts(
     var second: Int?,
 )
 
-/**
- * Parser for Iranian bank SMS. Bank-agnostic: it reads the vocabulary every bank shares and
- * first removes everything that only looks like money (dates, accounts, references, masks, links).
- * Output is identical to the Python and TypeScript implementations (verified by tools/parity.py).
- */
+/** Parses and anonymizes Iranian bank SMS messages offline. */
 public object BankSms {
     /**
      * Parse one message.
@@ -89,7 +85,7 @@ public object BankSms {
         }
 
         var amount: Money? = amounts.firstOrNull()
-        var direction: Direction? = amount?.let { directionOf(normalized, it) }
+        var direction: Direction? = amount?.let { directionOf(normalized, it, bank) }
         val balanceMoney = balances.firstOrNull()
 
         val kind: Kind
@@ -317,7 +313,7 @@ public object BankSms {
         return found
     }
 
-    private fun directionOf(text: String, amount: Money): Direction? {
+    private fun directionOf(text: String, amount: Money, bank: Bank?): Direction? {
         if (amount.sign == "+") return Direction.IN
         if (amount.sign == "-") return Direction.OUT
         val hits = Patterns.DIRECTION_WORDS.findAll(text).map {
@@ -326,8 +322,13 @@ public object BankSms {
         val kinds = hits.map { it.second }.toSet()
         if (kinds.size == 1) return kinds.first()
         if (hits.isEmpty()) {
-            val route = Patterns.ROUTE_WORDS.find(text) ?: return null
-            return if (route.groupValues[1] == "از") Direction.OUT else Direction.IN
+            val route = Patterns.ROUTE_WORDS.find(text)
+            if (route != null) return if (route.groupValues[1] == "از") Direction.OUT else Direction.IN
+            if (bank?.id == "TEJARAT") {
+                val transfer = Patterns.TEJARAT_CARD_TRANSFER.find(text.substring(0, amount.start)) ?: return null
+                return if (transfer.groupValues[1] == "از شتابی") Direction.OUT else Direction.IN
+            }
+            return null
         }
         val before = hits.filter { it.first < amount.start }.map { it.second }
         return before.lastOrNull() ?: hits.first().second

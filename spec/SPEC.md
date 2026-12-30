@@ -1,7 +1,6 @@
 # bank-sms-ir specification
 
-This document is the contract both implementations (`python/`, `js/`) follow. When they
-disagree, the spec — and the golden corpus — win.
+These rules and the golden corpus define the expected output of the Python, TypeScript and Kotlin parsers.
 
 ## 1. Inputs
 
@@ -48,17 +47,23 @@ Each must occupy its own line or a segment delimited by `؛`, `;` or `|`. Confli
 for that field. Neither field makes a message a transaction; both are `null` for balance-only notices.
 They describe what the SMS says, not who actually processed a payment. Fixtures are synthetic variants.
 
-## 3. Algorithm (bank-agnostic)
+## 3. Parsing rules
 
 1. **Normalise** — `ي ى → ی`, `ك → ک`, Persian/Arabic digits → ASCII, `٬ → ,`, bidi marks removed, exotic spaces → space.
 2. **Identify the bank** — by sender key (lettered headers compared whole; numeric senders fold `+98`/`0098`/`0`), else by body markers (unverified).
 3. **Reject** non-transactions (whole-word `رمز` — note `کارمزد` contains it —, one-time codes, pending).
 4. **Remove look-alikes**, in order: links → dates and times → labelled accounts/cards (`حساب`, `کارت`, `سپرده`) → dashed/dotted account numbers → slashed references → mask runs.
+   A time can follow its label without a space (`ساعت:18:32`). The anonymizer leaves it intact.
 5. **Money candidates** — grouped numbers, or bare numbers with a unit, sign, or money label right before them.
 6. **Classify** each candidate by the label right before it on the same line: `مانده/موجودی` → balance (unless the gap says `کیف / بدهی / وام / تسهیلات / قسط / اعتبار`), `کارمزد` → fee, `معادل` → ignored, otherwise amount. A sign on a balance figure is kept (`مانده:-1,750,000` or `مانده:1,750,000-` → `-1750000`).
 7. **Direction** — sign on the amount wins (`-30,000,000`, `4,100,000-`, `+`); else direction words (`واریز نشست دریافت سود بازپرداخت …` vs `برداشت پرید خرید پرداخت کارمزد خودپرداز`); if both, the nearest one before the amount; if none, `از حساب` (out) / `به حساب` (in).
 8. **Accounts** — a reference preceded by `از` on a deposit, or `به` on a withdrawal, is the counterparty; everything else is the own account.
 9. **Toman** amounts are multiplied by 10.
+
+**Tejarat card transfers.** If step 7 gives no direction and the bank resolves to `TEJARAT`,
+look for three consecutive lines: `کارت:` with the card number, `نوع تراکنش:` and `مبلغ:`
+with the selected amount. The transaction type `انتقال از شتابی` is a debit (`out`);
+`انتقال به محلی` is a credit (`in`). Neither `انتقال` nor `شتاب` alone gives a direction.
 
 ## 4. Golden corpus
 
@@ -75,7 +80,13 @@ They describe what the SMS says, not who actually processed a payment. Fixtures 
 `observed-shape` cases reproduce the exact layout of a real message with every personal figure replaced.
 `variation` cases are deliberate edge cases derived from real shapes.
 
+The [Tejarat cases](corpus/tejarat.json) follow the card and POS layouts reported in
+[HamedAlinzh/Expense-Manager](https://github.com/HamedAlinzh/Expense-Manager/tree/9d49fa0f201b7834d4a7c84f9820a0863eafd5d6/fixtures/sms/tejarat)
+and the Shetab and payroll deposits in
+[nos486/realrate](https://github.com/nos486/realrate/blob/db203be7d5b411d97d29852dc780878cc16cb6e8/api/tests/unit/bankSms.test.js#L124-L143).
+All account and card digits, amounts, branch codes, dates and times were replaced.
+
 ## 5. Parity
 
-`tools/parity.py` runs both engines over the corpus × 10 mutations × 3 sender modes and
-requires byte-identical canonical JSON.
+`python tools/parity.py --kotlin` compares the parsed JSON from all three implementations
+for each case, using 10 message variants and 3 sender modes.

@@ -15,7 +15,7 @@ export const DATE_PATTERNS: ReadonlyArray<readonly ["ymd" | "mmdd" | "md", RegEx
   ["mmdd", /(?<![0-9])([0-9]{2})([0-9]{2})[ ]*-[ ]*([0-9]{1,2}):([0-9]{2})(?![0-9:])/g],
   ["md", new RegExp(String.raw`(?<![0-9/])([0-9]{1,2})/([0-9]{1,2})(?![0-9/])` + TIME_TAIL, "g")],
 ];
-export const TIME = /(?<![0-9:])([0-9]{1,2}):([0-9]{2})(?::([0-9]{2}))?(?![0-9:])/g;
+export const TIME = /(?:(?<![0-9:])|(?<=ساعت:))([0-9]{1,2}):([0-9]{2})(?::([0-9]{2}))?(?![0-9:])/g;
 
 export const ACCOUNT_LABELED = new RegExp(
   `(?<![${LETTER}])(حساب|سپرده|کارت)[ ]*:?[ ]*([0-9*]+(?:[-.][0-9*]+)*)(?![0-9*,]|[ ]*(?:ریال|تومان))`,
@@ -41,6 +41,8 @@ export const DIRECTION_WORDS =
 export const INCOMING = new Set(["بازپرداخت", "واریز", "نشست", "دریافت", "سود", "عودت", "برگشت", "ابطال"]);
 // Weaker evidence, used only when no direction word is present.
 export const ROUTE_WORDS = /(از|به)[ ]+(?:حساب|کارت|سپرده)/;
+export const TEJARAT_CARD_TRANSFER =
+  /(?:^|\n)کارت:[ ]*[0-9*]{4,}[ ]*\nنوع تراکنش:[ ]*انتقال (از شتابی|به محلی)[ ]*\nمبلغ:[ ]*$/;
 
 export const CHANNELS: ReadonlyArray<readonly [string, RegExp]> = [
   ["fee", /کارمزد/],

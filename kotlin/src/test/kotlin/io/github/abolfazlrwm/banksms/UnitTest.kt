@@ -143,6 +143,7 @@ class AnonymizeTest {
         assertTrue("مریم" !in out && "کاربر عزیز" in out)
         assertTrue("https://app.blubank.com/…" in out && "id=123" !in out)
         assertTrue("۱۸:۳۲" in out && "۱۴۰۵.۰۶.۱۱" in out)
+        assertEquals("ساعت:۱۸:۳۲", BankSms.anonymize("ساعت:۱۸:۳۲", 7))
     }
 
     @Test
