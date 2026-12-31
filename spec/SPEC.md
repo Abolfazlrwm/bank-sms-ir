@@ -108,6 +108,11 @@ existing `KESHAVARZI` registry entry; the other checks recognition without a sen
 Only for Parsian, a 14-digit first line before a signed `مبلغ:` line and `مانده:` is an account.
 The source omits the sender; the tests use the registered `PARSIANBANK` header and also check the message without it.
 
+The sender `+9850004920` and [Maskan withdrawal and bill layouts](corpus/maskan.json) appear in
+[reported Maskan examples](https://github.com/AshkanRafiee/balance/blob/29396c8208c3e28be54c0ac873e897f914f4dc5d/app/src/androidTest/java/com/ashkanrafiee/balance/MaskanReportedFormatsTest.java#L13-L37).
+[MyPocket](https://github.com/HamedMasafi/MyPocket/blob/d181e57f146ef2b151d7aa2c3beadf59f3850501/assets/sms_patterns/maskan.json#L38-L42) also lists the sender.
+Left-to-right marks surround the signed amounts. The short dates have no year.
+
 ## 5. Parity
 
 `python tools/parity.py --kotlin` compares the parsed JSON from all three implementations

@@ -134,7 +134,7 @@ internal val BANK_RECORDS: List<Bank> = listOf(
         id = "MASKAN",
         fa = "بانک مسکن",
         en = "Bank Maskan",
-        senders = listOf("Bank Maskan"),
+        senders = listOf("Bank Maskan", "+9850004920"),
         markers = listOf("بانک مسکن"),
         lineMarkers = listOf(),
     ),
