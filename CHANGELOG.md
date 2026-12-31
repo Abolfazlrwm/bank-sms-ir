@@ -12,6 +12,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Format `date.gregorian` with ASCII digits in Kotlin, even under a Persian locale.
 - Return the 12-digit account on Mehr Iran deposits and withdrawals with a signed amount and timestamp.
 - Keep the 14-digit account on Parsian credits and debits without treating other leading numbers as accounts.
 - Read compact dates and card endings on Keshavarzi withdrawals. A standalone `bki. ir` footer identifies the bank without verifying the sender.

@@ -41,6 +41,9 @@ A sender match is not proof of payment. Anyone can send an SMS whose body *looks
 `null` is returned for everything that is not a completed transaction or balance notice:
 OTP / dynamic passwords (`رمز`), pending transfers (`در حال بررسی`), adverts, text without money.
 
+`date.gregorian` uses ASCII digits (`YYYY-MM-DD`) regardless of the device locale.
+It is `null` if the Jalali year, month or day is missing.
+
 **POS fields.** Transactions may carry a colon-labelled `پذیرنده` / `نام پذیرنده` / `فروشگاه` / `نام فروشگاه`,
 with a short Persian or Latin name, and `شماره پایانه` / `شناسه پایانه` / `کد پایانه`, with 4–12 digits.
 Each must occupy its own line or a segment delimited by `؛`, `;` or `|`. Conflicting labels return `null`

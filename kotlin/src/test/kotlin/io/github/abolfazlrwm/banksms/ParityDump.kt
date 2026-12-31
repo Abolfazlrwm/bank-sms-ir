@@ -12,6 +12,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
+import java.util.Locale
 
 /** The canonical JSON shape (spec/SPEC.md §2), identical to Python `to_dict()`. */
 internal fun ParsedSms.toJson(): JsonElement {
@@ -59,18 +60,34 @@ internal fun ParsedSms.toJson(): JsonElement {
     )
 }
 
-/** Reads `[{text, sender, strict}]` from args[0] and writes the parse results to args[1]. */
+private fun parseItem(item: JsonObject): JsonElement = BankSms.parse(
+    text = item["text"]!!.jsonPrimitive.content,
+    sender = item["sender"]?.jsonPrimitive?.contentOrNull,
+    strict = item["strict"]?.jsonPrimitive?.booleanOrNull ?: true,
+)?.toJson() ?: JsonNull
+
+private fun probe(item: JsonObject, tag: String): JsonElement {
+    val category = Locale.Category.FORMAT
+    val previous = Locale.getDefault(category)
+    return try {
+        Locale.setDefault(category, Locale.forLanguageTag(tag))
+        parseItem(item)
+    } catch (error: NumberFormatException) {
+        // Keep the remaining probes runnable without exposing the offending text.
+        JsonObject(mapOf("error" to JsonPrimitive(error.javaClass.simpleName)))
+    } finally {
+        Locale.setDefault(category, previous)
+    }
+}
+
 fun main(args: Array<String>) {
     require(args.size == 2 && args.all { it.isNotEmpty() }) { "usage: parityDump -Pinput=in.json -Poutput=out.json" }
     val inputs = Json.parseToJsonElement(File(args[0]).readText(Charsets.UTF_8)).jsonArray
     val results = inputs.map { element ->
         val item = element.jsonObject
-        val result = BankSms.parse(
-            text = item["text"]!!.jsonPrimitive.content,
-            sender = item["sender"]?.jsonPrimitive?.contentOrNull,
-            strict = item["strict"]?.jsonPrimitive?.booleanOrNull ?: true,
-        )
-        result?.toJson() ?: JsonNull
+        val locales = item["probeLocales"]?.jsonArray ?: return@map parseItem(item)
+        val tags = locales.map { it.jsonPrimitive.content }
+        JsonObject(tags.associateWith { tag -> probe(item, tag) })
     }
     File(args[1]).writeText(JsonArray(results).toString(), Charsets.UTF_8)
 }
