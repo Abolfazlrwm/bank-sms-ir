@@ -87,6 +87,15 @@ They describe what the SMS says, not who actually processed a payment. Fixtures 
     Among recognised amount candidates, compare a standalone `مبلغ` label or one introduced by
     transaction wording such as `برداشت مبلغ` or `به مبلغ`. Balances, fees, equivalent figures,
     unlabelled numbers and qualified labels such as `سقف مبلغ` are not a second amount field.
+12. **Repeated current balances** — `مانده` and `موجودی` must agree when they state the current
+    balance of the same account. Compare signed rials after applying the transaction unit to
+    an unmarked balance. A difference rejects the entire SMS, including balance-only notices.
+    Match a reference printed in the balance field by its kind and normalized number, not its
+    last four digits. A masked reference or one with at most four digits does not establish identity.
+    Plain fields can share an unnamed account or the only identifiable own account; never assign
+    them to a counterparty or choose between multiple references. An unresolved account heading
+    between plain fields also prevents a match. Historical, available, loan and wallet balances
+    are not competing current balances. If no conflict is established, keep the original selection.
 
 **Tejarat card transfers.** If step 7 gives no direction and the bank resolves to `TEJARAT`,
 look for three consecutive lines: `کارت:` with the card number, `نوع تراکنش:` and `مبلغ:`

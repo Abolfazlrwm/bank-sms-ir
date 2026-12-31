@@ -6,7 +6,9 @@ import {
   ACCOUNT_REF,
   AMOUNT_FIELD,
   BALANCE_LABEL,
+  BALANCE_OWNER_HEADING,
   CHANNELS,
+  CURRENT_BALANCE_FIELD,
   DATE_PATTERNS,
   DIRECTION_WORDS,
   EQUIVALENT,
@@ -282,6 +284,59 @@ function rial(money: Money, balanceUnit: Unit = "none"): number {
   return money.role === "balance" && money.sign === "-" ? -value : value;
 }
 
+function conflictingBalances(
+  text: string,
+  balances: Money[],
+  accounts: Array<[AccountRef, string | null]>,
+  balanceUnit: Unit,
+  hasCounterparty: boolean,
+): boolean {
+  if (balances.length < 2) return false;
+
+  const references = new Set(accounts.map(([ref]) => `${ref.kind}:${ref.number}`));
+  const sole = references.size === 1 ? accounts[0]![0] : undefined;
+  let canInferOwner = references.size <= 1 && !hasCounterparty;
+  if (canInferOwner) {
+    const from = sole ? 0 : balances[0]!.start;
+    const to = balances[balances.length - 1]!.start;
+    for (const heading of text.slice(from, to).matchAll(BALANCE_OWNER_HEADING)) {
+      const kind = heading[1] === "کارت" ? "card" : "account";
+      const number = heading[2]!.replace(/^ +| +$/g, "");
+      if (!references.has(`${kind}:${number}`)) {
+        canInferOwner = false;
+        break;
+      }
+    }
+  }
+
+  const seen = new Map<string, number>();
+  let start = 0;
+  for (const balance of balances) {
+    const field = CURRENT_BALANCE_FIELD.exec(text.slice(start, balance.start));
+    start = balance.start;
+    if (!field) continue;
+    const label = field[1];
+    let kind = label === "کارت" ? "card" : "account";
+    let number = field[2];
+    if (number !== undefined) {
+      if (!references.has(`${kind}:${number}`)) continue;
+    } else if (!canInferOwner) {
+      continue;
+    } else if (sole) {
+      if (label !== undefined && kind !== sole.kind) continue;
+      kind = sole.kind;
+      number = sole.number;
+    }
+    if (number && (number.includes("*") || number.replace(/[^0-9]/g, "").length <= 4)) continue;
+    const key = `${kind}:${number ?? ""}`;
+    const value = rial(balance, balanceUnit);
+    const previous = seen.get(key);
+    if (previous !== undefined && previous !== value) return true;
+    seen.set(key, value);
+  }
+  return false;
+}
+
 /**
  * Parse one Iranian bank SMS.
  *
@@ -364,6 +419,8 @@ export function parse(text: string, options: ParseOptions = {}): ParsedSms | nul
     if (isCounterparty && counterparty === null) counterparty = ref;
     else if (!isCounterparty && own === null) own = ref;
   }
+
+  if (conflictingBalances(normalized, balances, accounts, balanceUnit, counterparty !== null)) return null;
 
   return {
     kind,

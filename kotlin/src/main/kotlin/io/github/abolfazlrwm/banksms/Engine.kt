@@ -138,6 +138,8 @@ public object BankSms {
             }
         }
 
+        if (conflictingBalances(normalized, balances, accounts, balanceUnit, counterparty != null)) return null
+
         return ParsedSms(
             kind = kind,
             bank = bank?.id,
@@ -386,6 +388,55 @@ public object BankSms {
 
     private fun channelOf(text: String): Channel =
         Patterns.CHANNELS.firstOrNull { it.second.containsMatchIn(text) }?.first ?: Channel.UNKNOWN
+
+    private fun conflictingBalances(
+        text: String,
+        balances: List<Money>,
+        accounts: List<Pair<AccountRef, String?>>,
+        balanceUnit: PrintedUnit,
+        hasCounterparty: Boolean,
+    ): Boolean {
+        if (balances.size < 2) return false
+
+        val references = accounts.map { (ref, _) -> ref.kind to ref.number }.toSet()
+        val sole = references.singleOrNull()
+        var canInferOwner = references.size <= 1 && !hasCounterparty
+        if (canInferOwner) {
+            val from = if (sole == null) balances.first().start else 0
+            val prefix = text.substring(from, balances.last().start)
+            for (heading in Patterns.BALANCE_OWNER_HEADING.findAll(prefix)) {
+                val kind = if (heading.groupValues[1] == "کارت") AccountKind.CARD else AccountKind.ACCOUNT
+                if ((kind to heading.groupValues[2].trim(' ')) !in references) {
+                    canInferOwner = false
+                    break
+                }
+            }
+        }
+
+        val seen = mutableMapOf<Pair<AccountKind, String>, Long>()
+        var start = 0
+        for (balance in balances) {
+            val field = Patterns.CURRENT_BALANCE_FIELD.find(text.substring(start, balance.start))
+            start = balance.start
+            if (field == null) continue
+            val label = field.groups[1]?.value
+            val kind = if (label == "کارت") AccountKind.CARD else AccountKind.ACCOUNT
+            val number = field.groups[2]?.value
+            val key = when {
+                number != null -> (kind to number).takeIf { it in references } ?: continue
+                !canInferOwner -> continue
+                sole == null -> kind to ""
+                label == null || sole.first == kind -> sole
+                else -> continue
+            }
+            val identifier = key.second
+            if (identifier.isNotEmpty() && ('*' in identifier || identifier.count { it in '0'..'9' } <= 4)) continue
+            val value = rial(balance, balanceUnit)
+            val previous = seen.put(key, value)
+            if (previous != null && previous != value) return true
+        }
+        return false
+    }
 
     private fun rialFactor(money: Money, balanceUnit: PrintedUnit): Long {
         val unit = if (money.role == "balance" && money.unit == PrintedUnit.NONE) balanceUnit else money.unit

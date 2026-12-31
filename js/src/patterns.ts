@@ -43,6 +43,11 @@ export const UNIT_AFTER = /^[ ]*(ریال|تومان)/;
 export const MONEY_LABEL = /(?:مبلغ|مانده|موجودی|برداشت|واریز|سود|پایا|ساتنا|انتقال|خرید|کارمزد)[ :]*$/;
 export const EQUIVALENT = /(?:معادل|برابر)[^0-9\n]{0,6}$/;
 export const BALANCE_LABEL = new RegExp(`(?:مانده|موجودی)(?![${LETTER}])([^0-9\n]{0,40})$`);
+export const CURRENT_BALANCE_FIELD = new RegExp(
+  String.raw`(?:^|[\n؛;،|,.]|[0-9+-][ ]|(?<![${LETTER}])(?:ریال|تومان)[ ])[ ]*` +
+    String.raw`(?:مانده|موجودی)(?:[ ]*(حساب|سپرده|کارت))?(?:[ ]+شما)?[ :：]*(?:([0-9*][0-9*.-]*)[ :：]*)?$`,
+);
+export const BALANCE_OWNER_HEADING = new RegExp(String.raw`(?:^|\n)[ ]*(حساب|سپرده|کارت)(?![${LETTER}])[ :：]*([^\n]*)`, "g");
 export const NOT_ACCOUNT_BALANCE = /کیف|بدهی|وام|تسهیلات|قسط|اعتبار/;
 export const FEE_LABEL = /کارمزد[^0-9\n]{0,12}$/;
 

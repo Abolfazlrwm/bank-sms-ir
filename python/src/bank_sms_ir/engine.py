@@ -65,6 +65,11 @@ UNIT_AFTER = re.compile(r"^[ ]*(ریال|تومان)")
 MONEY_LABEL = re.compile("(?:مبلغ|مانده|موجودی|برداشت|واریز|سود|پایا|ساتنا|انتقال|خرید|کارمزد)[ :]*$")
 EQUIVALENT = re.compile("(?:معادل|برابر)[^0-9\n]{0,6}$")
 BALANCE_LABEL = re.compile(f"(?:مانده|موجودی)(?![{LETTER}])([^0-9\n]{{0,40}})$")
+CURRENT_BALANCE_FIELD = re.compile(
+    rf"(?:^|[\n؛;،|,.]|[0-9+-][ ]|(?<![{LETTER}])(?:ریال|تومان)[ ])[ ]*"
+    r"(?:مانده|موجودی)(?:[ ]*(حساب|سپرده|کارت))?(?:[ ]+شما)?[ :：]*(?:([0-9*][0-9*.-]*)[ :：]*)?\Z"
+)
+BALANCE_OWNER_HEADING = re.compile(rf"(?:^|\n)[ ]*(حساب|سپرده|کارت)(?![{LETTER}])[ :：]*([^\n]*)")
 NOT_ACCOUNT_BALANCE = re.compile("کیف|بدهی|وام|تسهیلات|قسط|اعتبار")
 FEE_LABEL = re.compile("کارمزد[^0-9\n]{0,12}$")
 
@@ -437,6 +442,59 @@ def _rial(money: _Money, balance_unit: str = "none") -> int:
     return -value if money.role == "balance" and money.sign == "-" else value
 
 
+def _conflicting_balances(
+    text: str,
+    balances: list[_Money],
+    accounts: list[tuple[AccountRef, Optional[str]]],
+    balance_unit: str,
+    *,
+    has_counterparty: bool,
+) -> bool:
+    if len(balances) < 2:
+        return False
+
+    references = {(ref.kind, ref.number) for ref, _ in accounts}
+    sole = next(iter(references)) if len(references) == 1 else None
+    can_infer_owner = len(references) <= 1 and not has_counterparty
+    if can_infer_owner:
+        start = 0 if sole else balances[0].start
+        for heading in BALANCE_OWNER_HEADING.finditer(text, start, balances[-1].start):
+            kind = "card" if heading.group(1) == "کارت" else "account"
+            if (kind, heading.group(2).strip(" ")) not in references:
+                can_infer_owner = False
+                break
+
+    seen: dict[tuple[str, str], int] = {}
+    start = 0
+    for balance in balances:
+        field = CURRENT_BALANCE_FIELD.search(text, start, balance.start)
+        start = balance.start
+        if not field:
+            continue
+        label, number = field.groups()
+        kind = "card" if label == "کارت" else "account"
+        if number is not None:
+            key = (kind, number)
+            if key not in references:
+                continue
+        elif not can_infer_owner:
+            continue
+        elif sole is not None:
+            if label is not None and kind != sole[0]:
+                continue
+            key = sole
+        else:
+            key = (kind, "")
+        identifier = key[1]
+        if identifier and ("*" in identifier or sum(ch.isdigit() for ch in identifier) <= 4):
+            continue
+        value = _rial(balance, balance_unit)
+        if key in seen and seen[key] != value:
+            return True
+        seen[key] = value
+    return False
+
+
 def parse(text: str, sender: Optional[str] = None, *, strict: bool = True) -> Optional[ParsedSms]:
     """Parse one bank SMS.
 
@@ -516,6 +574,9 @@ def parse(text: str, sender: Optional[str] = None, *, strict: bool = True) -> Op
             counterparty = ref
         elif not is_counterparty and own is None:
             own = ref
+
+    if _conflicting_balances(normalized, balances, accounts, balance_unit, has_counterparty=counterparty is not None):
+        return None
 
     return ParsedSms(
         kind=kind,
