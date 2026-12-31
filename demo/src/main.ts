@@ -1,33 +1,24 @@
 import { anonymize, bankBySender, banks, parse, type ParsedSms, VERSION } from "bank-sms-ir";
-import { money, nextTab, type DisplayUnit } from "./presentation";
-
+import { dateText, money, moneyParts, nextTab, type DisplayUnit } from "./presentation";
 import "./style.css";
 
-interface CorpusCase {
+interface Sample {
   id: string;
   sender: string;
   body: string[];
-  expect: unknown;
+  source: "observed-shape" | "variation";
+  expect: Pick<ParsedSms, "bank" | "senderVerified"> | null;
 }
 
-const corpusFiles = import.meta.glob<{ cases: CorpusCase[] }>("../../spec/corpus/*.json", {
+const files = import.meta.glob<{ cases: Sample[] }>("../../spec/corpus/*.json", {
   eager: true,
   import: "default",
 });
-const corpus = Object.values(corpusFiles).flatMap((file) => file.cases);
-
-const $ = <T extends HTMLElement>(selector: string): T => document.querySelector(selector) as T;
-const smsInput = $<HTMLTextAreaElement>("#sms");
-const senderInput = $<HTMLInputElement>("#sender");
-const strictInput = $<HTMLInputElement>("#strict");
-const summary = $<HTMLDivElement>("#summary");
-const jsonOutput = $<HTMLPreElement>("#json");
-
+const samples = Object.values(files).flatMap((file) => file.cases);
 const fa = new Intl.NumberFormat("fa-IR");
-const PERSIAN_MONTHS = ["فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"];
-const CHANNEL_FA: Record<string, string> = {
+const channels: Record<ParsedSms["channel"], string> = {
   fee: "کارمزد",
-  refund: "برگشت / ابطال",
+  refund: "برگشت یا ابطال",
   interest: "سود",
   atm: "خودپرداز",
   pos: "خرید با کارت",
@@ -35,175 +26,240 @@ const CHANNEL_FA: Record<string, string> = {
   paya: "پایا",
   card_to_card: "کارت به کارت",
   transfer: "انتقال",
-  unknown: "—",
+  unknown: "",
 };
-const UNIT_FA: Record<string, string> = { rial: "ریال", toman: "تومان", none: "بدون واحد (ریال فرض شد)" };
+const units = { rial: "ریال", toman: "تومان", none: "ذکر نشده؛ ریال فرض شد" };
 
-const escapeHtml = (value: string): string =>
-  value.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch] ?? ch);
-
-const unitInput = $<HTMLSelectElement>("#unit");
-const sampleSelect = $<HTMLSelectElement>("#sample-bank");
-const copyJson = $<HTMLButtonElement>("#copy-json");
+const get = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
+const sms = get<HTMLTextAreaElement>("sms");
+const sender = get<HTMLInputElement>("sender");
+const strict = get<HTMLInputElement>("strict");
+const examples = get<HTMLSelectElement>("sample-bank");
+const unitControl = get<HTMLFieldSetElement>("unit");
+const raw = get<HTMLDetailsElement>("raw");
+const json = get("json");
+const copyJson = get<HTMLButtonElement>("copy-json");
 
 async function copyText(output: HTMLElement, feedback: HTMLElement): Promise<void> {
-  const text = output.textContent;
-  if (!text) return;
+  const value = output.textContent;
+  if (!value) return;
   try {
-    await navigator.clipboard.writeText(text);
-    if (output.textContent === text) feedback.textContent = "کپی شد.";
+    await navigator.clipboard.writeText(value);
+    if (output.textContent === value) feedback.textContent = "کپی شد.";
   } catch {
-    if (output.textContent === text) feedback.textContent = "کپی ممکن نشد؛ متن را انتخاب و دستی کپی کنید.";
+    if (output.textContent !== value) return;
+    output.focus();
+    window.getSelection()?.selectAllChildren(output);
+    feedback.textContent = "کپی خودکار ممکن نشد. متن را دستی کپی کنید.";
   }
 }
 
-function dateText(result: ParsedSms): string {
-  const d = result.date;
-  if (!d) return "—";
-  const parts: string[] = [];
-  if (d.month !== null && d.day !== null) {
-    parts.push(`${fa.format(d.day)} ${PERSIAN_MONTHS[d.month - 1] ?? ""}${d.year !== null ? ` ${fa.format(d.year).replace(/٬/g, "")}` : ""}`);
-  }
-  if (d.hour !== null && d.minute !== null) {
-    parts.push(`ساعت ${fa.format(d.hour).padStart(2, "۰")}:${fa.format(d.minute).padStart(2, "۰")}`);
-  }
-  if (d.gregorian) parts.push(`<span dir="ltr" class="muted">${d.gregorian}</span>`);
-  return parts.join(" · ");
+function ltr(text: string): HTMLElement {
+  const part = document.createElement("bdi");
+  part.dir = "ltr";
+  part.textContent = text;
+  return part;
 }
 
-function accountText(ref: ParsedSms["account"]): string {
-  if (!ref) return "—";
-  return `${ref.kind === "card" ? "کارت" : "حساب"} <span dir="ltr">…${escapeHtml(ref.last4)}</span>`;
+function price(value: number | null, unit: DisplayUnit): DocumentFragment {
+  const fragment = document.createDocumentFragment();
+  const [digits, label] = moneyParts(value, unit);
+  if (label) fragment.append(ltr(digits), ` ${label}`);
+  else fragment.append(digits);
+  return fragment;
 }
 
-function render(): void {
-  const text = smsInput.value;
-  const unit: DisplayUnit = unitInput.value === "rial" ? "rial" : "toman";
-  $("#json-feedback").textContent = "";
-  copyJson.disabled = !text.trim();
-  if (!text.trim()) {
-    summary.innerHTML = `<div class="empty">یک نمونه انتخاب کنید یا پیامک خودتان را بچسبانید.</div>`;
-    jsonOutput.textContent = "";
-    return;
-  }
-  const started = performance.now();
-  const result = parse(text, { sender: senderInput.value || null, strict: strictInput.checked });
-  const elapsed = performance.now() - started;
-  jsonOutput.textContent = JSON.stringify(result, null, 2);
-  if (!result) {
-    summary.innerHTML = `
-      <div class="rejected">
-        <div class="big">پیام شناسایی نشد</div>
-        <p>${strictInput.checked && senderInput.value.trim() && !bankBySender(senderInput.value)
-          ? "این فرستنده در فهرست بانک‌ها نیست. مقدار فرستنده را با نمونهٔ بانک مقایسه کنید."
-          : "تراکنش یا موجودی معتبری پیدا نشد. یکی از نمونه‌های بالا را امتحان کنید."}</p>
-      </div>`;
-    return;
-  }
-  const isIn = result.direction === "in";
-  const headline =
-    result.kind === "balance"
-      ? `<div class="big neutral">موجودی: ${money(result.balance, unit)}</div>`
-      : `<div class="big ${isIn ? "in" : "out"}">${isIn ? "＋" : "−"} ${money(result.amount, unit)}</div>`;
-  const verified = result.senderVerified
-    ? `<span class="badge ok">✔ فرستنده تأییدشده</span>`
-    : `<span class="badge warn">فرستنده تأیید نشده</span>`;
-  summary.innerHTML = `
-    <div class="head">
-      <span class="bank">${escapeHtml(result.bankName ?? "بانک نامشخص")}</span>
-      ${verified}
-      <span class="badge">${result.kind === "balance" ? "اعلام موجودی" : isIn ? "واریز" : "برداشت"}</span>
-    </div>
-    ${headline}
-    <dl>
-      <dt>مبلغ پایه</dt><dd>${money(result.amount, "rial")}</dd>
-      <dt>مانده</dt><dd>${money(result.balance, unit)}</dd>
-      <dt>کارمزد</dt><dd>${money(result.fee, unit)}</dd>
-      <dt>نوع</dt><dd>${CHANNEL_FA[result.channel] ?? result.channel}</dd>
-      <dt>حساب شما</dt><dd>${accountText(result.account)}</dd>
-      <dt>طرف مقابل</dt><dd>${accountText(result.counterparty)}</dd>
-      ${result.merchant ? `<dt>پذیرنده</dt><dd>${escapeHtml(result.merchant)}</dd>` : ""}
-      ${result.terminalId ? `<dt>شمارهٔ پایانه</dt><dd dir="ltr">${escapeHtml(result.terminalId)}</dd>` : ""}
-      <dt>زمان</dt><dd>${dateText(result)}</dd>
-      <dt>واحد چاپ‌شده</dt><dd>${UNIT_FA[result.unit] ?? result.unit}</dd>
-    </dl>
-    <div class="timing" dir="ltr">parsed in ${elapsed.toFixed(2)} ms · in your browser</div>`;
+function account(ref: NonNullable<ParsedSms["account"]>): string {
+  const kind = ref.kind === "card" ? "کارت" : "حساب";
+  if (/^\*+$/.test(ref.last4)) return `${kind} با شمارهٔ پوشیده`;
+  return `${kind} منتهی به ${ref.last4}`;
 }
 
-function setupSamples(): void {
-  const byId = new Map(corpus.map((item) => [item.id, item]));
-  const featured: Record<string, string> = {
-    "saman-deposit": "واریز",
-    "blu-withdrawal": "برداشت",
-    "pos-name-and-terminal": "خرید از فروشگاه",
-    "shape-balance-only": "فقط موجودی",
-    "rejected-dynamic-password-with-amount": "پیام ردشده",
+let announceTimer: number;
+function announce(text: string): void {
+  window.clearTimeout(announceTimer);
+  announceTimer = window.setTimeout(() => {
+    get("announcement").textContent = text;
+  }, 350);
+}
+
+function showSummary(tx: ParsedSms): void {
+  const unit: DisplayUnit = unitControl.querySelector('[value="rial"]:checked') ? "rial" : "toman";
+  const balanceOnly = tx.kind === "balance";
+  const label = balanceOnly ? "اعلام موجودی" : tx.direction === "in" ? "واریز" : "برداشت";
+  const value = balanceOnly ? tx.balance : tx.amount;
+  get("kind").textContent = label;
+  get("bank").textContent = tx.bankName ?? "بانک نامشخص";
+  get("amount").replaceChildren(price(value, unit));
+  get("summary").dataset.direction = tx.direction ?? "balance";
+
+  const details = get("facts");
+  details.replaceChildren();
+  const field = (title: string, ...parts: (string | Node)[]) => {
+    const term = document.createElement("dt");
+    const description = document.createElement("dd");
+    term.textContent = title;
+    description.append(...parts);
+    details.append(term, description);
   };
-  const chips = new Map<string, HTMLButtonElement>();
-  const highlight = (id: string) => {
-    for (const [key, button] of chips) button.setAttribute("aria-pressed", String(key === id));
-  };
-  const load = (id: string): void => {
-    const sample = byId.get(id);
-    if (!sample) return;
-    smsInput.value = sample.body.join("\n");
-    senderInput.value = sample.sender;
-    sampleSelect.value = Array.from(sampleSelect.options).some((option) => option.value === id) ? id : "";
-    highlight(id);
-    render();
-  };
-  for (const [id, label] of Object.entries(featured)) {
-    if (!byId.has(id)) continue;
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "chip";
-    button.textContent = label;
-    button.addEventListener("click", () => load(id));
-    $("#samples").append(button);
-    chips.set(id, button);
-  }
-  const datalist = $<HTMLDataListElement>("#senders");
-  for (const bank of banks()) {
-    const sample = corpus.find((item) => item.expect && bankBySender(item.sender)?.id === bank.id);
-    if (sample) sampleSelect.add(new Option(bank.fa, sample.id));
-    for (const sender of bank.senders) {
-      const option = document.createElement("option");
-      option.value = sender;
-      option.label = bank.fa;
-      datalist.append(option);
+  if (!balanceOnly) field("مانده", tx.balance === null ? "نامشخص" : price(tx.balance, unit));
+  if (tx.fee !== null) field("کارمزد", price(tx.fee, unit));
+  if (channels[tx.channel]) field("نوع تراکنش", channels[tx.channel]);
+  if (tx.account) field("حساب شما", account(tx.account));
+  if (tx.counterparty) field("طرف مقابل", account(tx.counterparty));
+  if (tx.merchant) field("پذیرنده", tx.merchant);
+  if (tx.terminalId) field("شمارهٔ پایانه", ltr(tx.terminalId));
+  if (tx.date) {
+    const date = dateText(tx.date);
+    if (tx.date.gregorian) {
+      const iso = ltr(tx.date.gregorian);
+      iso.className = "gregorian";
+      field("زمان", date, " ", iso);
+    } else {
+      field("زمان", date);
     }
   }
-  sampleSelect.addEventListener("change", () => load(sampleSelect.value));
-  const resetSample = (): void => {
-    sampleSelect.value = "";
-    highlight("");
-  };
-  for (const input of [smsInput, senderInput]) input.addEventListener("input", resetSample);
-  $("#clear").addEventListener("click", () => {
-    smsInput.value = "";
-    senderInput.value = "";
-    resetSample();
-    render();
-    smsInput.focus();
-  });
-  load("saman-deposit");
+  field("واحد پیامک", units[tx.unit]);
+  field("فرستنده", tx.senderVerified ? "مطابق فهرست کتابخانه" : sender.value.trim() ? "ناشناس" : "وارد نشده");
+  get("trust").textContent = tx.senderVerified
+    ? "تطابق شناسهٔ فرستنده، پرداخت را ثابت نمی‌کند."
+    : "تحلیل فقط بر اساس متن است. این پیام مدرک پرداخت نیست.";
+  announce(`${label}، ${tx.bankName ?? "بانک نامشخص"}، ${money(value, unit)}`);
 }
 
-function setupTabs(): void {
-  const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>(".tab"));
-  const activate = (next: HTMLButtonElement): void => {
+let current: ParsedSms | null = null;
+
+function showJson(): void {
+  json.replaceChildren();
+  if (!current || !raw.open) return;
+  const parts = JSON.stringify(current, null, 2).split(/^( +"\w+":)/m);
+  parts.forEach((part, index) => {
+    if (index % 2 === 0) {
+      json.append(part);
+    } else {
+      const key = document.createElement("span");
+      key.textContent = part;
+      json.append(key);
+    }
+  });
+}
+
+function analyze(): void {
+  const hasText = Boolean(sms.value.trim());
+  const id = sender.value.trim();
+  const invalidSender = Boolean(strict.checked && id && !bankBySender(id));
+  sender.setAttribute("aria-invalid", String(invalidSender));
+  get("sender-hint").hidden = !invalidSender;
+  get("sender-hint").textContent = invalidSender ? "این شناسه در فهرست فرستندگان بانک‌ها نیست." : "";
+  current = hasText ? parse(sms.value, { sender: id || null, strict: strict.checked }) : null;
+  get("summary").hidden = !current;
+  get("notice").hidden = Boolean(current);
+  unitControl.hidden = !current;
+  raw.hidden = !current;
+  get("null-result").hidden = !hasText || Boolean(current);
+  copyJson.disabled = !current;
+  get("json-feedback").textContent = "";
+  showJson();
+  if (current) {
+    showSummary(current);
+    return;
+  }
+
+  for (const id of ["kind", "bank", "amount", "facts", "trust", "announcement"]) get(id).replaceChildren();
+  delete get("summary").dataset.direction;
+  let title = "منتظر متن پیامک";
+  let hint = "یک پیامک وارد کنید یا از فهرست نمونه‌ها انتخاب کنید.";
+  if (hasText && invalidSender) {
+    title = "فرستنده شناخته نشد";
+    hint = "شناسه را اصلاح کنید یا برای تحلیل از روی متن، کادر فرستنده را خالی بگذارید.";
+  } else if (hasText) {
+    title = "تراکنش یا مانده‌ای پیدا نشد";
+    hint = "متن کامل را بررسی کنید. پیام رمز یک‌بارمصرف و انتقال در انتظار، تراکنش انجام‌شده نیستند.";
+  }
+  get("notice-title").textContent = title;
+  get("notice-body").textContent = hint;
+  announce(`${title}. ${hint}`);
+}
+
+function setupExamples(): void {
+  const byId = new Map(samples.map((sample) => [sample.id, sample]));
+  const featured = {
+    "blu-deposit": "واریز · بلو بانک",
+    "blu-withdrawal": "برداشت · بلو بانک",
+    "pos-name-and-terminal": "خرید از فروشگاه",
+    "shape-balance-only": "اعلام موجودی",
+    "rejected-dynamic-password-with-amount": "پیام ردشده",
+  };
+  for (const [id, label] of Object.entries(featured)) {
+    if (byId.has(id)) get("featured").append(new Option(label, id));
+  }
+  const senders = get("senders");
+  for (const bank of [...banks()].sort((a, b) => a.fa.localeCompare(b.fa, "fa"))) {
+    const candidates = samples.filter((s) => s.expect?.senderVerified && s.expect.bank === bank.id);
+    const sample = candidates.find((s) => s.source === "observed-shape") ?? candidates[0];
+    if (sample) {
+      const label = sample.source === "variation" ? `${bank.fa} (آزمایشی)` : bank.fa;
+      get("by-bank").append(new Option(label, sample.id));
+    }
+    for (const id of bank.senders) {
+      const option = new Option(bank.fa, id);
+      option.label = bank.fa;
+      senders.append(option);
+    }
+  }
+
+  const smsHint = get("sms-hint");
+  const defaultHint = smsHint.textContent;
+  let sampleText = false;
+  let sampleSender = false;
+  const load = () => {
+    const sample = byId.get(examples.value);
+    sampleText = Boolean(sample);
+    sampleSender = Boolean(sample);
+    sms.value = sample?.body.join("\n") ?? "";
+    sender.value = sample?.sender ?? "";
+    smsHint.textContent = sample ? "با ویرایش، فرستندهٔ نمونه پاک می‌شود." : defaultHint;
+    analyze();
+  };
+  const detach = () => {
+    examples.value = "";
+    sampleSender = false;
+    smsHint.textContent = defaultHint;
+    analyze();
+  };
+  sms.addEventListener("paste", () => {
+    if (sampleText && sms.selectionStart === sms.selectionEnd) sms.select();
+  });
+  sms.addEventListener("input", () => {
+    if (sampleSender) sender.value = "";
+    sampleText = false;
+    detach();
+  });
+  sender.addEventListener("input", detach);
+  examples.addEventListener("change", load);
+  get("clear").addEventListener("click", () => {
+    examples.value = "";
+    load();
+    sms.focus();
+  });
+  examples.value = "blu-deposit";
+  load();
+}
+
+function setupTabs(list: HTMLElement): void {
+  const tabs = Array.from(list.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+  const activate = (next: HTMLButtonElement) => {
     for (const tab of tabs) {
       const chosen = tab === next;
-      tab.classList.toggle("active", chosen);
       tab.setAttribute("aria-selected", String(chosen));
       tab.tabIndex = chosen ? 0 : -1;
-      $(`#tab-${tab.dataset.tab}`).hidden = !chosen;
+      get(tab.getAttribute("aria-controls")!).hidden = !chosen;
     }
   };
   tabs.forEach((tab, index) => {
     tab.addEventListener("click", () => activate(tab));
     tab.addEventListener("keydown", (event) => {
-      const to = nextTab(event.key, index, tabs.length, getComputedStyle(tab).direction === "rtl");
+      const to = nextTab(event.key, index, tabs.length, getComputedStyle(list).direction === "rtl");
       if (to === null) return;
       event.preventDefault();
       activate(tabs[to]);
@@ -213,24 +269,26 @@ function setupTabs(): void {
 }
 
 function setupAnonymizer(): void {
-  const input = $<HTMLTextAreaElement>("#anon-input");
-  const sender = $<HTMLInputElement>("#anon-sender");
-  const output = $<HTMLPreElement>("#anon-output");
-  const issue = $<HTMLAnchorElement>("#anon-issue");
-  const copy = $<HTMLButtonElement>("#anon-copy");
-  const reviewed = $<HTMLInputElement>("#reviewed");
-  const invalidate = (): void => {
+  const input = get<HTMLTextAreaElement>("anon-input");
+  const publicSender = get<HTMLInputElement>("anon-sender");
+  const output = get("anon-output");
+  const issue = get<HTMLAnchorElement>("anon-issue");
+  const copy = get<HTMLButtonElement>("anon-copy");
+  const reviewed = get<HTMLInputElement>("reviewed");
+  const invalidate = () => {
     issue.removeAttribute("href");
     issue.setAttribute("aria-disabled", "true");
-    issue.classList.add("disabled");
     reviewed.checked = false;
-    reviewed.disabled = copy.disabled = !input.value.trim();
-    $("#anon-feedback").textContent = "";
+    reviewed.disabled = !input.value.trim();
+    copy.disabled = reviewed.disabled;
+    get("anon-feedback").textContent = "";
   };
-  const update = (): void => {
+  const update = () => {
     invalidate();
-    const masked = anonymize(input.value);
-    output.textContent = masked;
+    output.textContent = input.value.trim() ? anonymize(input.value) : "متن جایگزین‌شده اینجا نمایش داده می‌شود.";
+    const status = get("anon-status");
+    const prompt = input.value.trim() ? "نسخهٔ تازه را بازبینی کنید." : "";
+    if (status.textContent !== prompt) status.textContent = prompt;
   };
   reviewed.addEventListener("change", () => {
     if (!reviewed.checked || !input.value.trim()) {
@@ -238,22 +296,13 @@ function setupAnonymizer(): void {
       return;
     }
     const masked = output.textContent ?? "";
-    const guess = parse(masked, { sender: sender.value || null, strict: false });
+    const id = publicSender.value.trim();
+    const guess = parse(masked, { sender: id || null, strict: false });
     const body = [
-      "### Sender / فرستنده",
-      "```",
-      sender.value || "(unknown)",
-      "```",
-      "### Anonymized SMS / پیامک ناشناس‌شده",
-      "```",
-      masked,
-      "```",
-      "### Current parser output",
-      "```json",
-      JSON.stringify(guess, null, 2),
-      "```",
-      "### What is wrong? / چه چیزی اشتباه است؟",
-      "",
+      "### Sender", "```", id || "(unknown)", "```",
+      "### Anonymized SMS", "```", masked, "```",
+      "### Parser output (strict: false)", "```json", JSON.stringify(guess, null, 2), "```",
+      "### Expected result", "",
     ].join("\n");
     const params = new URLSearchParams({
       title: `[sample] ${guess?.bankName ?? "new bank SMS"}`,
@@ -262,19 +311,27 @@ function setupAnonymizer(): void {
     });
     issue.href = `https://github.com/Abolfazlrwm/bank-sms-ir/issues/new?${params}`;
     issue.removeAttribute("aria-disabled");
-    issue.classList.remove("disabled");
+  });
+  get("anon-clear").addEventListener("click", () => {
+    input.value = "";
+    publicSender.value = "";
+    update();
+    input.focus();
   });
   input.addEventListener("input", update);
-  sender.addEventListener("input", invalidate);
-  copy.addEventListener("click", () => void copyText(output, $("#anon-feedback")));
+  publicSender.addEventListener("input", invalidate);
+  copy.addEventListener("click", () => void copyText(output, get("anon-feedback")));
   update();
 }
 
-$("#bank-count").textContent = `🏦 ${fa.format(banks().length)} بانک و مؤسسه · ${fa.format(corpus.length)} نمونه‌ی تست`;
-$("#version").textContent = `v${VERSION}`;
-setupSamples();
-setupTabs();
+get("bank-count").textContent = `${fa.format(banks().length)} بانک و مؤسسه در فهرست · ${fa.format(samples.length)} مورد آزمون`;
+get("version").textContent = `bank-sms-ir v${VERSION}`;
+document.querySelectorAll<HTMLElement>('[role="tablist"]').forEach(setupTabs);
+setupExamples();
 setupAnonymizer();
-copyJson.addEventListener("click", () => void copyText(jsonOutput, $("#json-feedback")));
-for (const element of [smsInput, senderInput, strictInput, unitInput]) element.addEventListener("input", render);
-render();
+strict.addEventListener("change", analyze);
+unitControl.addEventListener("change", () => {
+  if (current) showSummary(current);
+});
+raw.addEventListener("toggle", showJson);
+copyJson.addEventListener("click", () => void copyText(json, get("json-feedback")));

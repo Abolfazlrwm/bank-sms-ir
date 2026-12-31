@@ -2,138 +2,182 @@
 <html lang="fa" dir="rtl">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>bank-sms-ir · پارسر پیامک بانک‌های ایران</title>
-    <meta name="description" content="پیامک بانکی را بچسبانید و تراکنش ساخت‌یافته بگیرید — کاملاً در مرورگر، بدون ارسال داده. Parse Iranian bank SMS in your browser." />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>تحلیل پیامک بانکی | bank-sms-ir</title>
+    <meta name="description" content="مبلغ، مانده و مشخصات تراکنش را از متن یک پیامک بانکی بخوانید. تحلیل در مرورگر انجام می‌شود و خروجی JSON به ریال است." />
     <meta property="og:title" content="bank-sms-ir — Iranian bank SMS parser" />
-    <meta property="og:description" content="Offline parser for Iranian bank SMS. Python, TypeScript and Kotlin share one spec and test corpus. This demo runs TypeScript locally." />
-    <meta name="theme-color" content="#0f172a" />
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💳</text></svg>" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" />
+    <meta property="og:description" content="Try a transaction or balance notice in your browser. Inspect the same JSON returned by the Python, TypeScript and Kotlin parsers." />
+    <meta name="theme-color" content="#106556" />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
   </head>
   <body>
-    <header class="hero">
-      <div class="wrap">
+    <a class="skip" href="#tools">رفتن به ابزار پیامک</a>
+    <header class="masthead">
+      <div class="wrap line">
         <div class="brand">
-          <span class="logo">💳</span>
-          <div>
-            <h1>پارسر پیامک بانکی</h1>
-            <p class="sub" dir="ltr">bank-sms-ir · Iranian bank SMS → structured transactions</p>
-          </div>
+          <img src="/mark.svg" width="36" height="36" alt="" />
+          <h1>پارسر پیامک بانکی</h1>
+          <bdi class="project" lang="en">bank-sms-ir</bdi>
         </div>
-        <nav>
-          <a class="btn ghost" href="https://github.com/Abolfazlrwm/bank-sms-ir" target="_blank" rel="noopener">⭐ GitHub</a>
+        <nav aria-label="راهنما و کد منبع">
+          <a href="#usage">استفاده در کد</a>
+          <a href="https://github.com/Abolfazlrwm/bank-sms-ir" lang="en" dir="ltr">GitHub</a>
         </nav>
-      </div>
-      <div class="wrap pills">
-        <span class="pill">🔒 تحلیل با TypeScript در مرورگر انجام می‌شود؛ پیامک برای تحلیل ارسال نمی‌شود</span>
-        <span class="pill" id="bank-count"></span>
-        <span class="pill"><bdi>Python · TypeScript · Kotlin</bdi> · یک مشخصه و آزمون‌های مشترک</span>
       </div>
     </header>
 
-    <main class="wrap">
-      <div class="tabs" role="tablist" aria-label="ابزارهای پیامک">
-        <button id="parse-tab" class="tab active" data-tab="parse" role="tab" aria-selected="true" aria-controls="tab-parse">تحلیل پیامک</button>
-        <button id="anon-tab" class="tab" data-tab="anon" role="tab" aria-selected="false" aria-controls="tab-anon" tabindex="-1">ناشناس‌سازی نمونه</button>
+    <main class="wrap" id="tools" tabindex="-1">
+      <div class="tool-bar line">
+        <div class="tabs" role="tablist" aria-label="ابزارهای پیامک">
+          <button type="button" id="parse-tab" role="tab" aria-selected="true" aria-controls="tab-parse">تحلیل پیامک</button>
+          <button type="button" id="anon-tab" role="tab" aria-selected="false" aria-controls="tab-anon" tabindex="-1">ناشناس‌سازی نمونه</button>
+        </div>
+        <p class="local">
+          <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <rect x="3.5" y="8.5" width="13" height="10" rx="2" />
+            <path d="M6 8V6a4 4 0 0 1 8 0v2m-4 4v3" />
+          </svg>
+          تحلیل در همین مرورگر انجام می‌شود.
+        </p>
       </div>
+      <noscript>برای تحلیل پیامک در مرورگر، جاوااسکریپت را فعال کنید.</noscript>
 
-      <section id="tab-parse" class="grid" role="tabpanel" aria-labelledby="parse-tab">
-        <div class="card">
-          <div class="title-row">
-            <h2>یک نمونه را امتحان کنید</h2>
-            <button class="quiet" id="clear" type="button">پاک کردن</button>
-          </div>
-          <p class="hint">از نمونه‌های آزمایشی شروع کنید؛ نیازی به پیامک شخصی نیست.</p>
-          <div class="samples" role="group" aria-label="نوع پیامک" id="samples"></div>
-          <label class="field">
-            <span>نمونه از یک بانک</span>
-            <select id="sample-bank"><option value="" disabled>انتخاب بانک…</option></select>
-          </label>
-          <label class="field">
-            <span>فرستنده (اختیاری)</span>
-            <input id="sender" list="senders" dir="ltr" placeholder="مثلاً B.Pasargad یا 0999 998 7641" autocomplete="off" />
-            <datalist id="senders"></datalist>
-          </label>
-          <label class="field">
-            <span>متن پیامک</span>
-            <textarea id="sms" rows="6" spellcheck="false" autocomplete="off" placeholder="متن پیامک بانک را اینجا بچسبانید…"></textarea>
-          </label>
-          <label class="check">
-            <input type="checkbox" id="strict" checked />
-            <span>حالت سخت‌گیرانه: اگر فرستنده وارد شده اما ناشناس است، پیام رد شود.</span>
-          </label>
-        </div>
-
-        <div class="card result" id="result">
-          <div class="title-row">
-            <h2>نتیجهٔ تحلیل</h2>
-            <label class="unit">نمایش به
-              <select id="unit"><option value="toman">تومان</option><option value="rial">ریال</option></select>
-            </label>
-          </div>
-          <div id="summary" aria-live="polite"></div>
-          <details>
-            <summary>خروجی JSON · مبالغ همیشه به ریال</summary>
-            <div class="row">
-              <button class="btn" id="copy-json" type="button">کپی JSON</button>
-              <span class="hint" id="json-feedback" role="status"></span>
+      <section id="tab-parse" role="tabpanel" aria-labelledby="parse-tab">
+        <div class="workspace">
+          <div class="editor">
+            <div class="line">
+              <h2><label for="sms">متن پیامک</label></h2>
+              <a class="jump" href="#result">دیدن نتیجه</a>
+              <button type="button" id="clear" class="text-action" aria-label="پاک کردن متن و فرستنده">پاک کردن</button>
             </div>
-            <pre id="json" dir="ltr"></pre>
-          </details>
-        </div>
-      </section>
-
-      <section id="tab-anon" class="grid" role="tabpanel" aria-labelledby="anon-tab" hidden>
-        <div class="card">
-          <h2>آماده‌سازی نمونه</h2>
-          <p class="muted">
-            برای گزارش خطا از دادهٔ ساختگی استفاده کنید. این ابزار بیشتر ارقام را در مرورگر تغییر می‌دهد،
-            اما تاریخ و زمان حفظ می‌شوند. ممکن است نام، نشانی یا اطلاعات دیگری باقی بماند.
-          </p>
-          <label class="field">
-            <span>فرستنده</span>
-            <input id="anon-sender" dir="ltr" autocomplete="off" placeholder="فقط شناسهٔ عمومی بانک" />
-          </label>
-          <label class="field">
-            <span>متن پیامک</span>
-            <textarea id="anon-input" rows="8" autocomplete="off" spellcheck="false"></textarea>
-          </label>
-        </div>
-        <div class="card">
-          <h2>نسخه‌ی ناشناس</h2>
-          <pre id="anon-output" class="anon"></pre>
-          <p class="warn">قبل از ارسال، متن را بررسی کنید: نام واقعی فروشگاه، محل خرید و هر اطلاعات شخصی باقی‌مانده را در ورودی با نمونهٔ ساختگی جایگزین کنید.</p>
-          <label class="check consent">
-            <input type="checkbox" id="reviewed" disabled />
-            <span>متن بالا و شناسهٔ فرستنده را بررسی کرده‌ام. هر دو برای ثبت در یک گزارش عمومی مناسب‌اند.</span>
-          </label>
-          <div class="row">
-            <button class="btn" id="anon-copy" type="button" disabled>کپی نمونه</button>
-            <a class="btn primary disabled" id="anon-issue" aria-disabled="true" target="_blank" rel="noopener noreferrer">باز کردن پیش‌نویس در GitHub</a>
+            <textarea id="sms" rows="6" autocomplete="off" spellcheck="false" aria-describedby="sms-hint"
+              placeholder="یک پیامک واریز، برداشت یا اعلام موجودی را اینجا جای‌گذاری کنید."></textarea>
+            <p class="hint" id="sms-hint">با تغییر متن، نتیجه به‌روز می‌شود.</p>
+            <label class="field" for="sender">فرستنده <span>(اختیاری)</span></label>
+            <input id="sender" type="text" list="senders" dir="ltr" placeholder="B.Pasargad" autocomplete="off"
+              spellcheck="false" autocapitalize="none" aria-describedby="sender-hint" />
+            <datalist id="senders"></datalist>
+            <p class="hint" id="sender-hint" hidden></p>
+            <label class="check">
+              <input type="checkbox" id="strict" checked />
+              <span>پیام با فرستندهٔ ناشناس رد شود.</span>
+            </label>
+            <div class="examples">
+              <label for="sample-bank">نمونهٔ آماده</label>
+              <select id="sample-bank">
+                <option value="" disabled selected>انتخاب نمونه…</option>
+                <optgroup id="featured" label="بر اساس نوع پیام"></optgroup>
+                <optgroup id="by-bank" label="بر اساس بانک"></optgroup>
+              </select>
+            </div>
           </div>
-          <p id="anon-feedback" class="hint" role="status"></p>
+
+          <section class="result" id="result" tabindex="-1" aria-labelledby="result-title">
+            <div class="line">
+              <h2 id="result-title">نتیجهٔ تحلیل</h2>
+              <fieldset class="units" id="unit">
+                <legend class="sr-only">واحد نمایش مبالغ</legend>
+                <label><input type="radio" name="unit" value="toman" checked /><span>تومان</span></label>
+                <label><input type="radio" name="unit" value="rial" /><span>ریال</span></label>
+              </fieldset>
+            </div>
+            <p class="sr-only" role="status" id="announcement"></p>
+            <div class="notice" id="notice" hidden>
+              <h3 id="notice-title"></h3>
+              <p id="notice-body"></p>
+              <p id="null-result" hidden>خروجی پارسر: <code dir="ltr">null</code></p>
+            </div>
+            <div id="summary" hidden>
+              <div class="description">
+                <h3 id="kind"></h3>
+                <span id="bank"></span>
+              </div>
+              <p id="amount"></p>
+              <dl id="facts"></dl>
+              <p class="trust" id="trust"></p>
+            </div>
+          </section>
+        </div>
+        <details class="raw" id="raw" hidden>
+          <summary>خروجی <bdi lang="en">JSON</bdi><span>مبالغ به ریال</span></summary>
+          <div class="line">
+            <p class="hint" id="json-warning">خروجی ممکن است شمارهٔ کامل حساب یا کارت را داشته باشد.</p>
+            <button type="button" class="outline" id="copy-json" aria-describedby="json-warning" disabled>کپی <bdi>JSON</bdi></button>
+          </div>
+          <p id="json-feedback" class="feedback" role="status"></p>
+          <pre id="json" dir="ltr" tabindex="0" aria-label="خروجی کامل پارسر"></pre>
+        </details>
+      </section>
+
+      <section id="tab-anon" role="tabpanel" aria-labelledby="anon-tab" hidden>
+        <div class="workspace">
+          <div class="editor">
+            <div class="line">
+              <h2><label for="anon-input">متن اولیه</label></h2>
+              <button type="button" id="anon-clear" class="text-action" aria-label="پاک کردن متن و پیش‌نویس">پاک کردن</button>
+            </div>
+            <p id="anon-hint" class="hint">بیشتر ارقام عوض می‌شوند، اما تاریخ، ساعت و نام اشخاص یا فروشگاه‌ها ممکن است باقی بمانند.</p>
+            <textarea id="anon-input" rows="7" autocomplete="off" spellcheck="false" aria-describedby="anon-hint"
+              placeholder="متنی را که برای گزارش خطا آماده کرده‌اید وارد کنید."></textarea>
+            <label class="field" for="anon-sender">شناسهٔ عمومی فرستنده <span>(اختیاری)</span></label>
+            <input id="anon-sender" type="text" list="senders" dir="ltr" autocomplete="off" autocapitalize="none"
+              spellcheck="false" aria-describedby="anon-sender-hint" />
+            <p id="anon-sender-hint" class="hint">شناسهٔ فرستنده تغییر نمی‌کند. شمارهٔ شخصی وارد نکنید.</p>
+          </div>
+          <section class="result" aria-labelledby="review-title">
+            <div class="line">
+              <h2 id="review-title">بازبینی نمونه</h2>
+              <button class="outline" id="anon-copy" type="button" disabled>کپی متن</button>
+            </div>
+            <p class="sr-only" id="anon-status" role="status"></p>
+            <pre id="anon-output" tabindex="0" aria-label="متن با ارقام جایگزین‌شده"></pre>
+            <p class="feedback" id="anon-feedback" role="status"></p>
+            <p id="sharing">با باز کردن پیش‌نویس، متن بالا، فرستنده و نتیجهٔ تحلیل از طریق نشانی صفحه به <bdi>GitHub</bdi> ارسال می‌شوند، حتی اگر گزارش را ثبت نکنید.</p>
+            <label class="check">
+              <input type="checkbox" id="reviewed" aria-describedby="sharing" autocomplete="off" disabled />
+              <span>متن و فرستنده را بررسی کرده‌ام و اطلاعات شخصی در آن‌ها نیست.</span>
+            </label>
+            <a class="draft" id="anon-issue" role="link" aria-disabled="true" aria-describedby="sharing" target="_blank" rel="noopener noreferrer">باز کردن پیش‌نویس در <bdi>GitHub</bdi></a>
+          </section>
         </div>
       </section>
 
-      <section class="card install">
-        <h2>استفاده در کد</h2>
-        <p class="hint"><a href="https://github.com/Abolfazlrwm/bank-sms-ir/releases/latest">دانلود بسته‌ها</a> · <a href="https://github.com/Abolfazlrwm/bank-sms-ir#install">نصب پایتون، تایپ‌اسکریپت و کاتلین</a></p>
-        <div class="code-grid" dir="ltr">
-          <pre><code>from bank_sms_ir import parse
-tx = parse(sms, sender="B.Pasargad")
-if tx:
-    print(tx.direction, tx.amount, tx.balance)</code></pre>
-          <pre><code>import { parse } from "bank-sms-ir";
-const tx = parse(sms, { sender: "B.Pasargad" });
-tx?.direction, tx?.amount, tx?.balance</code></pre>
+      <section class="usage" id="usage" tabindex="-1" aria-labelledby="usage-title">
+        <div class="line">
+          <h2 id="usage-title">استفاده در کد</h2>
+          <a href="https://github.com/Abolfazlrwm/bank-sms-ir#install">راهنمای نصب</a>
         </div>
+        <p class="hint">هر سه مثال مبلغ ۲۵۰٬۰۰۰ تومان را به ریال چاپ می‌کنند: <bdi dir="ltr">2500000</bdi></p>
+        <div class="tabs" role="tablist" dir="ltr" lang="en" aria-label="Programming language">
+          <button type="button" id="python-tab" role="tab" aria-selected="true" aria-controls="python">Python</button>
+          <button type="button" id="ts-tab" role="tab" aria-selected="false" aria-controls="typescript" tabindex="-1">TypeScript</button>
+          <button type="button" id="kotlin-tab" role="tab" aria-selected="false" aria-controls="kotlin" tabindex="-1">Kotlin</button>
+        </div>
+        <pre dir="ltr" id="python" role="tabpanel" aria-labelledby="python-tab" tabindex="0"><code>from bank_sms_ir import parse
+
+sms = "واریز مبلغ 250,000 تومان"
+tx = parse(sms, sender="0999 998 7641")
+if tx is not None:
+    print(tx.amount)</code></pre>
+        <pre dir="ltr" id="typescript" role="tabpanel" aria-labelledby="ts-tab" tabindex="0" hidden><code>import { parse } from "bank-sms-ir";
+
+const sms = "واریز مبلغ 250,000 تومان";
+const tx = parse(sms, { sender: "0999 998 7641" });
+console.log(tx?.amount);</code></pre>
+        <pre dir="ltr" id="kotlin" role="tabpanel" aria-labelledby="kotlin-tab" tabindex="0" hidden><code>import io.github.abolfazlrwm.banksms.BankSms
+
+fun main() {
+    val sms = "واریز مبلغ 250,000 تومان"
+    val tx = BankSms.parse(sms, sender = "0999 998 7641")
+    println(tx?.amount)
+}</code></pre>
       </section>
     </main>
 
-    <footer class="wrap">
-      <span>MIT · ساخته‌شده توسط <a href="https://github.com/Abolfazlrwm" target="_blank" rel="noopener">Abolfazl Ranjbaran</a></span>
-      <span id="version" dir="ltr"></span>
+    <footer class="wrap line">
+      <span id="bank-count"></span>
+      <div dir="ltr" lang="en"><span id="version"></span> · <a href="https://github.com/Abolfazlrwm/bank-sms-ir/blob/main/LICENSE">MIT</a> · <a href="https://github.com/Abolfazlrwm">Abolfazl Ranjbaran</a></div>
     </footer>
     <script type="module" src="/src/main.ts"></script>
   </body>

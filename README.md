@@ -146,7 +146,8 @@ for an unknown sender (`strict=False` in Python, `strict: false` in TypeScript,
 `strict = false` in Kotlin) to let the parser look for a bank in the text.
 In either case `senderVerified` is `false` and `bank` may be `null`.
 
-When replacing the sample text in the demo, clear or replace the sample sender too.
+Editing a sample in the demo clears its preset sender. A sender you enter yourself
+stays in place until you change it, clear both fields or choose another sample.
 
 ## Supported banks
 
