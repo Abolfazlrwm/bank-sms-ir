@@ -180,10 +180,13 @@ or card numbers. In Bash, pass a UTF-8 file containing one message to the Python
 bank-sms-ir anonymize < sample.txt
 ```
 
-The tool keeps dates and times. It may leave names, shop details and locations intact.
-Replace identifying details and check the sender separately. Opening a GitHub
-draft from the demo sends the reviewed text, sender and parsed output to GitHub
-in the URL, even if you never submit the issue.
+Recognized dates and times are preserved. Names, shop details and locations can also remain;
+replace anything that identifies someone. The demo does not anonymize the sender ID. Leave it
+blank or enter only a public bank sender ID.
+
+The demo parses and anonymizes in your browser. Checking the review box only prepares a link.
+Opening the GitHub draft sends the displayed sample, the optional sender ID and the parser
+output for that sample to GitHub in the URL, even if you never submit the issue.
 
 [Submit a reviewed sample](https://github.com/Abolfazlrwm/bank-sms-ir/issues/new?template=bank-sample.yml)
 with the expected result. For code changes, see [Contributing](CONTRIBUTING.md).

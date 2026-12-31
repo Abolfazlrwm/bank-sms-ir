@@ -13,8 +13,15 @@ even when the sender ID matches.
 
 ## Privacy
 
-The library performs no I/O and no network access. The demo parses in the browser and sends nothing.
-Never paste real, non-anonymised messages into issues — use `anonymize()` or the demo's anonymiser.
+The parser and anonymizer do not transmit the SMS. In the demo, both run in your browser.
+Review the preview before sharing it: recognized dates and times are preserved, and names or
+locations may remain. The sender ID is not anonymized. Leave it blank or use a public bank
+sender ID, not a personal phone number.
+
+Checking the review box prepares a link locally. Opening the GitHub draft sends the displayed
+sample, the sender ID you supplied and the JSON parsed from that sample to GitHub in the URL.
+GitHub receives these values even if you close the draft without submitting the issue. Treat
+the draft URL as a copy of the sample; do not share one that contains personal data.
 
 ## Reporting a vulnerability
 
