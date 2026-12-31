@@ -726,6 +726,144 @@
         "counterparty": null,
         "date": null
       }
+    },
+    {
+      "id": "shape-grouping-short",
+      "sender": "0999 992 0000",
+      "body": [
+        "واریز مبلغ ۲۵۰٬۰۰ تومان",
+        "مانده 3,000,000 تومان"
+      ],
+      "source": "variation",
+      "note": "A short final group cannot be read as a smaller deposit.",
+      "expect": null
+    },
+    {
+      "id": "shape-grouping-mixed",
+      "sender": "0999 992 0000",
+      "body": [
+        "واریز مبلغ 1,250.000 تومان",
+        "مانده 3,000,000 تومان"
+      ],
+      "source": "variation",
+      "note": "A single amount cannot mix comma and dot grouping.",
+      "expect": null
+    },
+    {
+      "id": "shape-grouping-balance",
+      "sender": "0999 992 0000",
+      "body": [
+        "واریز مبلغ 250,000 تومان",
+        "مانده:1.250.00"
+      ],
+      "source": "variation",
+      "note": "A malformed dotted balance is not an account reference.",
+      "expect": null
+    },
+    {
+      "id": "shape-grouping-fee",
+      "sender": "0999 992 0000",
+      "body": [
+        "برداشت مبلغ 5,000,000 ریال",
+        "کارمزد 50,,000 تومان"
+      ],
+      "source": "variation",
+      "note": "An empty group in the fee invalidates the withdrawal.",
+      "expect": null
+    },
+    {
+      "id": "shape-grouping-signed",
+      "sender": "0999 992 0000",
+      "body": [
+        "1250,000-",
+        "مانده 3,000,000 ریال"
+      ],
+      "source": "variation",
+      "note": "A signed amount without a unit still needs a valid first group.",
+      "expect": null
+    },
+    {
+      "id": "shape-grouping-leading",
+      "sender": "0999 992 0000",
+      "body": [
+        "واریز مبلغ ,250 تومان",
+        "مانده 3,000,000 ریال"
+      ],
+      "source": "variation",
+      "note": "A separator before the first digit is not a valid amount.",
+      "expect": null
+    },
+    {
+      "id": "shape-grouping-trailing",
+      "sender": "0999 992 0000",
+      "body": [
+        "واریز مبلغ 250, تومان",
+        "مانده 3,000,000 ریال"
+      ],
+      "source": "variation",
+      "note": "A separator immediately before the unit leaves the last group empty.",
+      "expect": null
+    },
+    {
+      "id": "shape-grouping-split",
+      "sender": "0999 992 0000",
+      "body": [
+        "واریز مبلغ 250, 000 تومان",
+        "مانده 3,000,000 ریال"
+      ],
+      "source": "variation",
+      "note": "A space after the separator must not split one amount into two candidates.",
+      "expect": null
+    },
+    {
+      "id": "shape-grouping-valid-fields",
+      "sender": "0999 992 0000",
+      "body": [
+        "واریز مبلغ ۲۵۰٬۰۰۰ تومان",
+        "مانده حساب 612.420.1501473.6 : 30.000.000 ریال",
+        "1405.06.11"
+      ],
+      "source": "variation",
+      "note": "The dotted account and date are not amounts. Both printed grouping styles are valid.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SAMAN",
+        "senderVerified": true,
+        "direction": "in",
+        "amount": 2500000,
+        "balance": 30000000,
+        "fee": null,
+        "unit": "toman",
+        "channel": "unknown",
+        "account": "account:4736",
+        "counterparty": null,
+        "date": "1405-06-11"
+      }
+    },
+    {
+      "id": "shape-grouping-nonmonetary-text",
+      "sender": "0999 992 0000",
+      "body": [
+        "واریز:250,000. مانده:3,000,000",
+        "معادل 25,00 تومان",
+        "کد پیگیری 1,25"
+      ],
+      "source": "variation",
+      "note": "Sentence punctuation, an equivalent amount and a tracking code do not invalidate the transfer.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SAMAN",
+        "senderVerified": true,
+        "direction": "in",
+        "amount": 250000,
+        "balance": 3000000,
+        "fee": null,
+        "unit": "none",
+        "channel": "unknown",
+        "account": null,
+        "counterparty": null,
+        "date": null
+      }
     }
   ]
 }
