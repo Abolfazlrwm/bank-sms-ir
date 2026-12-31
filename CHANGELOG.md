@@ -3,7 +3,19 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.4.0] (unreleased)
+
+### Upgrading from 0.3.2
+
+The result fields are unchanged, but the same SMS can now be rejected or recognized as a
+transaction instead of a balance notice. A rejected result (`null`, or `None` in Python) is
+not a zero-value transaction. On a valid transaction, `fee: null` means no single separate
+fee is known, not that the fee was zero. For example, 0.3.2 could report a repeated 2,000-rial
+fee-only debit as `amount: 2000, fee: 2000`. The new result is `amount: 2000, fee: null`.
+
+A Tejarat card transfer previously returned as a balance notice can now return
+a debit or credit. If your application reprocesses stored messages, reconcile each new result
+with the record for that same message before inserting or updating a ledger entry.
 
 ### Added
 
@@ -18,6 +30,9 @@ All notable changes to this project are documented here. The format follows
 - Reject conflicting current balances for the same account. Different accounts, masked card endings
   and loan balances do not make a message inconsistent.
 - Reject messages with conflicting `مبلغ` fields rather than returning the first amount or a balance notice.
+- Reject the whole message if an amount, balance or fee has malformed thousands groups.
+  Do not use a numeric prefix or fall back to a balance notice; for example, `250,00 تومان`
+  is not a 250-rial deposit.
 - Reject messages with amounts, balances or fees outside the safe integer range of ±9,007,199,254,740,991 rials.
   This prevents TypeScript rounding, Kotlin overflow and conversion errors on unusually long numbers.
 - Format `date.gregorian` with ASCII digits in Kotlin, even under a Persian locale.
@@ -78,7 +93,7 @@ Download `bank_sms_ir-0.3.1-py3-none-any.whl` for Python or `bank-sms-ir-0.3.1.t
 - Golden corpus of 50 cases and a Python ⇄ TypeScript differential test over 1,500 inputs.
 - Persian web playground with an in-browser anonymiser and one-click sample submission.
 
-[Unreleased]: https://github.com/Abolfazlrwm/bank-sms-ir/compare/v0.3.2...HEAD
+[0.4.0]: https://github.com/Abolfazlrwm/bank-sms-ir/compare/v0.3.2...main
 [0.3.2]: https://github.com/Abolfazlrwm/bank-sms-ir/releases/tag/v0.3.2
 [0.3.1]: https://github.com/Abolfazlrwm/bank-sms-ir/releases/tag/v0.3.1
 [0.3.0]: https://github.com/Abolfazlrwm/bank-sms-ir/releases/tag/v0.3.0

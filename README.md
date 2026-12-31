@@ -41,6 +41,9 @@ unit in `unit`:
 
 ## Install
 
+The GitHub downloads and JitPack coordinate below are for 0.3.2. For the changes being
+prepared for 0.4.0, see the [upgrade notes](CHANGELOG.md#040-unreleased).
+
 The Python and JavaScript packages have no runtime dependencies.
 
 **Python 3.10 or later**
@@ -131,7 +134,7 @@ fun main() {
 - `amount`, `balance` and `fee` are in rials. An amount without a unit is treated as
   rials (`unit: "none"`). A balance without a unit inherits the transaction unit.
   `fee` is `null` unless the message states a separate charge.
-- [Unreleased](CHANGELOG.md#unreleased): if the absolute value of an amount, balance or fee
+- [0.4.0, not yet released](CHANGELOG.md#040-unreleased): if the absolute value of an amount, balance or fee
   exceeds 9,007,199,254,740,991 rials after conversion, the parser rejects the entire message.
   This keeps the last rial exact in all three languages.
 - Dates can be partial. `date.gregorian` requires a complete Jalali date.
@@ -168,7 +171,7 @@ a particular layout, not every message a bank sends.
 
 Version 0.3.2 reads the [Tejarat card transfers](spec/corpus/tejarat.json) as balance notices
 and rejects [Sepah alerts](spec/corpus/sepah.json) from `986715000` in strict mode.
-The [unreleased fixes](CHANGELOG.md#unreleased) cover both cases and preserve account numbers on
+The [0.4.0 candidate](CHANGELOG.md#040-unreleased) fixes both cases and preserves account numbers on
 [Mehr Iran alerts](spec/corpus/mehr-iran.json).
 
 ## Reporting a message format

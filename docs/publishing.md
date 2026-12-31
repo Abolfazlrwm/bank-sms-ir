@@ -5,13 +5,28 @@ GitHub release. Registry uploads are independent. Each requires a repository
 variable set to `true` and approval in the corresponding GitHub environment.
 Neither upload job uses a stored registry token. The old `NPM_TOKEN` setting is no longer read.
 
+## Prepare a version without publishing
+
+Use a `release/` branch for the version and upgrade notes. Keep the new changelog heading
+marked unreleased and installation links on the last public release. On a release-prep PR,
+CI runs the JVM parser from the previous numbered changelog tag and the candidate against
+the candidate corpus under `en-US` and `fa-IR`. Both use the same test driver in separate
+build directories; the baseline production sources come from the tag. The log lists changed
+cases and a digest of each set of results without printing messages. Review the changes as
+well as the candidate's agreement with Python.
+
+The Release workflow builds the distributions and tests the installed packages on the PR.
+Merging is not publication. Once publication is approved, date the version heading with the
+actual release date. Only then create the new tag; update installation links after the release exists.
+
 ## Check an existing release
 
 In [Actions → Release](https://github.com/Abolfazlrwm/bank-sms-ir/actions/workflows/release.yml),
 choose **Run workflow** on `main`. Leave `pypi_tag` blank. The run
 uses the version in `js/package.json`, not the latest tag. It downloads the wheel,
 source distribution and npm tarball, checks their SHA-256 digests against GitHub
-and tests the installed packages. It does not create a release or publish anything.
+and tests the installed packages. It does not create a release or publish anything. For a
+version that has not been tagged, use the package tests on its preparation PR instead.
 
 Before approving an upload, check the version and the three digests in the run
 summary against the reviewed files. A digest from GitHub alone does not establish
