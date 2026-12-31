@@ -26,9 +26,15 @@ private fun protectedSpans(text: String): List<IntRange> {
 }
 
 /**
- * Return a copy of a bank SMS that is safe to publish: every digit is randomised (keeping its
- * script, length, separators and signs); names in greetings and link query strings are removed.
- * Printed dates and times are kept.
+ * Prepare [text] for manual review. Recognized dates and times are kept. Other ASCII, Persian
+ * and Arabic-Indic digits are randomized in their original script without changing numeric
+ * field lengths, signs or separators.
+ *
+ * In matched greetings, `کاربر` replaces up to two words before `عزیز` or `گرامی`. Matching
+ * HTTP(S) links end in `/…` instead of their path, query or fragment. Before sharing, check
+ * names elsewhere in the text, merchant or location details, timestamps and link hosts.
+ *
+ * @param seed Optional seed for repeatable substitutions on the same input in this implementation.
  */
 public fun anonymizeSms(text: String, seed: Long? = null): String {
     val random = if (seed == null) Random.Default else Random(seed)

@@ -45,9 +45,16 @@ function protectedSpans(text: string): Array<[number, number]> {
 }
 
 /**
- * Return a copy of a bank SMS that is safe to publish: every digit is randomised (keeping its
- * script, length, separators and signs), names in greetings and link query strings are removed.
- * Printed dates and times are kept.
+ * Prepare a bank SMS sample for manual review.
+ *
+ * Outside recognized dates and times, ASCII, Persian and Arabic-Indic digits are randomized
+ * in the same script, preserving numeric field lengths, signs and separators. In matched
+ * greetings, `کاربر` replaces up to two words before `عزیز` or `گرامی`. Matching HTTP(S) links
+ * end in `/…` in place of their path, query or fragment.
+ *
+ * Check the remaining text before sharing: names outside greetings, shop or location details,
+ * timestamps and link hosts may still identify someone.
+ * @param seed Optional seed for repeatable substitutions on the same input in this implementation.
  */
 export function anonymize(text: string, seed?: number): string {
   const random = makeRandom(seed);

@@ -1,11 +1,4 @@
-"""Remove personal data from a bank SMS so it can be shared in a bug report or the corpus.
-
-Every digit is replaced by a random digit *of the same script* (so Persian digits stay
-Persian), keeping lengths, separators and signs, so the message keeps its exact shape while
-amounts, balances, account and card numbers become meaningless. Printed dates and times are
-kept (the parser needs them and they identify nobody). Names in greetings (``... عزیز``) are
-replaced and link query strings are dropped.
-"""
+"""Prepare bank SMS samples for manual review."""
 
 from __future__ import annotations
 
@@ -49,9 +42,18 @@ def _protected_spans(text: str) -> list[tuple[int, int]]:
 
 
 def anonymize(text: str, seed: Optional[int] = None) -> str:
-    """Return a copy of ``text`` that is safe to publish.
+    """Prepare an SMS sample for review before sharing it.
 
-    :param seed: makes the output reproducible (useful in tests).
+    In matched greetings, up to two words before ``عزیز`` or ``گرامی`` become ``کاربر``.
+    Matched HTTP(S) links end in ``/…`` in place of their path, query or fragment.
+    In the remaining text, ASCII, Persian and Arabic-Indic digits are randomized in
+    the same script, preserving number lengths, signs and separators. Recognized
+    dates and times stay intact.
+
+    Check the result for names outside greetings, merchant or location details,
+    timestamps and link hosts that could still identify someone.
+
+    :param seed: Make substitutions repeatable for the same input in this implementation.
     """
     rng = random.Random(seed)
     text = _GREETING.sub(lambda m: "کاربر" + m.group(1) + m.group(2), text)
