@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "dey-masked-card",
+      "sender": "DayBank",
+      "body": [
+        "بانک دی",
+        "واریز: ۳٬۳۵۱٬۵۰۳ ریال",
+        "کارت: ****",
+        "مانده: ۵۴٬۴۳۹٬۶۵۴ ریال"
+      ],
+      "source": "observed-shape",
+      "note": "The card line has four asterisks and no visible digits.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "DEY",
+        "senderVerified": true,
+        "direction": "in",
+        "amount": 3351503,
+        "balance": 54439654,
+        "fee": null,
+        "unit": "rial",
+        "channel": "unknown",
+        "account": "card:****",
+        "counterparty": null,
+        "date": null
+      }
+    },
+    {
+      "id": "dey-no-sender",
+      "sender": "",
+      "body": [
+        "بانک دی",
+        "واریز: ۳٬۳۵۱٬۵۰۳ ریال",
+        "کارت: ****",
+        "مانده: ۵۴٬۴۳۹٬۶۵۴ ریال"
+      ],
+      "source": "variation",
+      "note": "The bank name in the first line identifies Day Bank without verifying the sender.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "DEY",
+        "senderVerified": false,
+        "direction": "in",
+        "amount": 3351503,
+        "balance": 54439654,
+        "fee": null,
+        "unit": "rial",
+        "channel": "unknown",
+        "account": "card:****",
+        "counterparty": null,
+        "date": null
+      }
+    },
+    {
+      "id": "dey-unknown-sender",
+      "sender": "Unknown",
+      "body": [
+        "بانک دی",
+        "واریز: ۳٬۳۵۱٬۵۰۳ ریال",
+        "کارت: ****",
+        "مانده: ۵۴٬۴۳۹٬۶۵۴ ریال"
+      ],
+      "source": "variation",
+      "note": "The bank name cannot override an unrecognized sender in strict mode.",
+      "expect": null
+    }
+  ]
+}
