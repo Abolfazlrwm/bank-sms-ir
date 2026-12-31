@@ -74,24 +74,26 @@ def controls() -> Iterator[Case]:
     yield Case("reject-otp-first", f"رمز پویا: ۱۲۳۴\nمبلغ: {JVM_MAX + 1} ریال")
     yield Case("reject-sender-first", f"واریز مبلغ {JVM_MAX + 1} ریال", "unknown")
     yield Case("zero", "واریز مبلغ 0 ریال")
-    yield Case("leading-zeroes", "واریز مبلغ 0000000000000000000000000123 ریال")
+    yield Case("leading-zeroes", "واریز مبلغ " + "0" * 4301 + "123 ریال")
     yield Case("safe-rial", f"واریز مبلغ {JS_SAFE} ریال")
     yield Case("safe-toman", f"واریز مبلغ {JS_SAFE // 10} تومان")
 
 
-def limits() -> Iterator[Case]:
-    # These probes describe out-of-range results, not an acceptance policy.
+def out_of_range() -> Iterator[Case]:
     for value in (JS_SAFE + 1, JS_SAFE + 2, JVM_MAX, JVM_MAX + 1):
         yield Case(f"rial-{value}", f"واریز مبلغ {value} ریال")
     yield Case("grouped", f"واریز مبلغ {JS_SAFE + 2:,} ریال")
     for value in (JS_SAFE // 10 + 1, JS_SAFE + 2, JVM_MAX // 10, JVM_MAX // 10 + 1, 10**18):
         yield Case(f"toman-{value}", f"واریز مبلغ {value} تومان")
-    yield Case("309-digits", "واریز مبلغ " + "9" * 309 + " ریال")
+    for length in (309, 4301):
+        yield Case(f"{length}-digits", "واریز مبلغ " + "9" * length + " ریال")
     for value in (JS_SAFE + 2, JVM_MAX + 1):
         yield Case(f"fee-{value}", f"برداشت مبلغ 5,000,000 ریال\nکارمزد {value} ریال")
         yield Case(f"negative-{value}", f"مانده حساب شما: -{value} ریال")
     yield Case("inherited-toman", f"واریز مبلغ 250,000 تومان\nمانده {JVM_MAX // 10 + 1}")
     yield Case("large-fee", f"برداشت مبلغ 5,000,000 ریال\nکارمزد {10**18} تومان")
+    yield Case("balance-trailing-minus", f"مانده:{JS_SAFE + 1:,}-")
+    yield Case("second-amount", f"واریز مبلغ 1,000 ریال\nبرداشت مبلغ {JS_SAFE + 1} ریال")
 
 
 def batches(cases: list[Case], kotlin: bool) -> Iterator[tuple[str, list[object]]]:
@@ -111,23 +113,13 @@ def batches(cases: list[Case], kotlin: bool) -> Iterator[tuple[str, list[object]
             yield engine, rows
 
 
-def report_limits(name: str, labels: list[str], expected: list[object], actual: list[object]) -> None:
-    differences = 0
-    for label, reference, result in zip(labels, expected, actual, strict=True):
-        difference = parity.first_difference(reference, result)
-        if not difference:
-            continue
-        differences += 1
-        detail = difference
-        if isinstance(result, dict) and "error" in result:
-            detail = result["error"]
-        elif isinstance(result, dict) and isinstance(reference, dict):
-            for field in ("amount", "balance", "fee"):
-                if field in result and result[field] != reference[field]:
-                    detail = f"{field}={json.dumps(result[field])}"
-                    break
-        print(f"{name}: {label}: {detail}")
-    print(f"{name}: {differences}/{len(labels)} large-number probes differ from Python (informational)")
+def check_rejections(name: str, cases: list[Case], rows: list[object], report: bool) -> bool:
+    failures = [case.name for case, result in zip(cases, rows, strict=True) if result is not None]
+    if failures:
+        print(f"{name}: expected null for {', '.join(failures)}")
+    if report:
+        print(f"{name}: {len(cases) - len(failures)}/{len(cases)} out-of-range messages rejected")
+    return not failures
 
 
 def main() -> int:
@@ -135,28 +127,24 @@ def main() -> int:
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--kotlin", action="store_true", help="check JVM output under en-US and fa-IR")
-    parser.add_argument("--report-limits", action="store_true", help="also print non-gating large integer differences")
+    parser.add_argument("--report-limits", action="store_true", help="show how many oversized messages were rejected")
     args = parser.parse_args()
-    cases = list(controls())
-    count = len(cases)
-    if args.report_limits:
-        cases.extend(limits())
+    regular = list(controls())
+    oversized = list(out_of_range())
+    cases = regular + oversized
     expected: list[object] = []
     for case in cases:
         result = parse(case.text, case.sender, strict=case.strict)
         expected.append(result.to_dict() if result else None)
 
-    labels = [case.name for case in cases]
-    checks = list(zip(labels[:count], expected[:count], strict=True))
-    passed = True
+    count = len(regular)
+    checks = [(case.name, row) for case, row in zip(regular, expected[:count], strict=True)]
+    passed = check_rejections("python", oversized, expected[count:], args.report_limits)
     for name, batch in batches(cases, args.kotlin):
         if not parity.compare(name, json.dumps(batch[:count]), checks):
             passed = False
-        if args.report_limits:
-            example = batch[labels.index("date-known")]
-            if isinstance(example, dict) and example.get("date"):
-                print(f"{name}: date-known gregorian={example['date']['gregorian']}")
-            report_limits(name, labels[count:], expected[count:], batch[count:])
+        if not check_rejections(name, oversized, batch[count:], args.report_limits):
+            passed = False
     return 0 if passed else 1
 
 

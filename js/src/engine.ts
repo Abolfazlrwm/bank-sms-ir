@@ -257,22 +257,22 @@ function channelOf(text: string): Channel {
   return "unknown";
 }
 
-const rial = (money: Money, fallbackUnit: Unit = "none"): number => {
-  const unit = money.unit !== "none" ? money.unit : fallbackUnit;
-  return unit === "toman" ? money.value * 10 : money.value;
-};
+function rialFactor(money: Money, balanceUnit: Unit): number {
+  const unit = money.role === "balance" && money.unit === "none" ? balanceUnit : money.unit;
+  return unit === "toman" ? 10 : 1;
+}
 
-// A minus sign on the balance figure means the account is overdrawn.
-const signedBalance = (money: Money, fallbackUnit: Unit): number => {
-  const value = rial(money, fallbackUnit);
-  return money.sign === "-" ? -value : value;
-};
+function rial(money: Money, balanceUnit: Unit = "none"): number {
+  const value = money.value * rialFactor(money, balanceUnit);
+  return money.role === "balance" && money.sign === "-" ? -value : value;
+}
 
 /**
  * Parse one Iranian bank SMS.
  *
  * Returns `null` for anything that is not a completed transaction or balance notice
  * (OTP codes, adverts, pending transfers) and, in strict mode, for unknown senders.
+ * An amount, balance or fee outside the safe integer range in rials rejects the whole message.
  */
 export function parse(text: string, options: ParseOptions = {}): ParsedSms | null {
   const { sender = null, strict = true } = options;
@@ -327,6 +327,9 @@ export function parse(text: string, options: ParseOptions = {}): ParsedSms | nul
     return null;
   }
 
+  const balanceUnit = amount?.unit ?? "none";
+  if (money.some((m) => m.value > Math.floor(Number.MAX_SAFE_INTEGER / rialFactor(m, balanceUnit)))) return null;
+
   let own: AccountRef | null = null;
   let counterparty: AccountRef | null = null;
   for (const [ref, prep] of accounts) {
@@ -342,7 +345,7 @@ export function parse(text: string, options: ParseOptions = {}): ParsedSms | nul
     senderVerified: verified,
     direction,
     amount: amount ? rial(amount) : null,
-    balance: balanceMoney ? signedBalance(balanceMoney, amount ? amount.unit : "none") : null,
+    balance: balanceMoney ? rial(balanceMoney, balanceUnit) : null,
     fee: fees[0] ? rial(fees[0]) : null,
     unit,
     channel: kind === "transaction" ? channelOf(normalized) : "unknown",

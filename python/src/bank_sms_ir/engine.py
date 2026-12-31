@@ -16,6 +16,8 @@ from .registry import Bank, bank_by_body, bank_by_sender
 
 LETTER = "A-Za-z\u0621-\u064a\u0671-\u06d3\u06fa-\u06ff"
 BLANK = "\x00"
+_MAX_RIAL = 9_007_199_254_740_991
+_MAX_RIAL_DIGITS = len(str(_MAX_RIAL))
 
 # Messages that carry a figure but are not a completed transaction.
 # «رمز» must be a whole word: it also hides inside «کارمزد» (fee).
@@ -334,7 +336,7 @@ def _extract_accounts(text: str, chars: list[str], bank: Optional[Bank]) -> list
     return [(ref, prep) for _, ref, prep in accounts]
 
 
-def _extract_money(masked: str) -> list[_Money]:
+def _extract_money(masked: str) -> Optional[list[_Money]]:
     found: list[_Money] = []
     previous_end = 0
     for match in MONEY.finditer(masked):
@@ -359,8 +361,10 @@ def _extract_money(masked: str) -> list[_Money]:
             role = "balance"
         elif FEE_LABEL.search(before):
             role = "fee"
-        value = int(digits.replace(",", "").replace(".", ""))
-        found.append(_Money(start, value, sign, unit, role))
+        magnitude = digits.replace(",", "").replace(".", "").lstrip("0") or "0"
+        if len(magnitude) > _MAX_RIAL_DIGITS:
+            return None
+        found.append(_Money(start, int(magnitude), sign, unit, role))
     return found
 
 
@@ -393,15 +397,14 @@ def _channel(text: str) -> str:
     return "unknown"
 
 
-def _rial(money: _Money, fallback_unit: str = "none") -> int:
-    unit = money.unit if money.unit != "none" else fallback_unit
-    return money.value * 10 if unit == "toman" else money.value
+def _rial_factor(money: _Money, balance_unit: str) -> int:
+    unit = balance_unit if money.role == "balance" and money.unit == "none" else money.unit
+    return 10 if unit == "toman" else 1
 
 
-def _signed_balance(money: _Money, fallback_unit: str) -> int:
-    # A minus sign on the balance figure means the account is overdrawn.
-    value = _rial(money, fallback_unit)
-    return -value if money.sign == "-" else value
+def _rial(money: _Money, balance_unit: str = "none") -> int:
+    value = money.value * _rial_factor(money, balance_unit)
+    return -value if money.role == "balance" and money.sign == "-" else value
 
 
 def parse(text: str, sender: Optional[str] = None, *, strict: bool = True) -> Optional[ParsedSms]:
@@ -412,8 +415,8 @@ def parse(text: str, sender: Optional[str] = None, *, strict: bool = True) -> Op
         ``strict`` is true, a sender that is not a known bank yields ``None`` - this is what
         stops a stranger from forging a bank-looking message.
     :param strict: set to ``False`` to fall back to recognising the bank from the body text.
-    :returns: a :class:`ParsedSms`, or ``None`` when the message is not a completed
-        transaction or balance notice (OTP codes, adverts, pending transfers...).
+    :returns: a parsed transaction or balance notice, or ``None`` for a rejected message.
+        An amount, balance or fee outside the safe integer range in rials rejects the whole message.
     """
     normalized = normalize(text)
     bank: Optional[Bank] = None
@@ -438,6 +441,8 @@ def parse(text: str, sender: Optional[str] = None, *, strict: bool = True) -> Op
     date = _extract_date(normalized, chars)
     accounts = _extract_accounts(normalized, chars, bank)
     money = _extract_money("".join(chars))
+    if money is None:
+        return None
 
     amounts = [m for m in money if m.role == "amount"]
     fees = [m for m in money if m.role == "fee"]
@@ -458,6 +463,10 @@ def parse(text: str, sender: Optional[str] = None, *, strict: bool = True) -> Op
     else:
         return None
 
+    balance_unit = amount.unit if amount else "none"
+    if any(m.value > _MAX_RIAL // _rial_factor(m, balance_unit) for m in money):
+        return None
+
     own: Optional[AccountRef] = None
     counterparty: Optional[AccountRef] = None
     for ref, preposition in accounts:
@@ -474,7 +483,7 @@ def parse(text: str, sender: Optional[str] = None, *, strict: bool = True) -> Op
         sender_verified=verified,
         direction=direction,
         amount=_rial(amount) if amount else None,
-        balance=_signed_balance(balance_money, amount.unit if amount else "none") if balance_money else None,
+        balance=_rial(balance_money, balance_unit) if balance_money else None,
         fee=_rial(fees[0]) if fees else None,
         unit=unit,
         channel=_channel(normalized) if kind == "transaction" else "unknown",

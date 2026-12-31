@@ -12,6 +12,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Reject messages with amounts, balances or fees outside the safe integer range of ±9,007,199,254,740,991 rials.
+  This prevents TypeScript rounding, Kotlin overflow and conversion errors on unusually long numbers.
 - Format `date.gregorian` with ASCII digits in Kotlin, even under a Persian locale.
 - Return the 12-digit account on Mehr Iran deposits and withdrawals with a signed amount and timestamp.
 - Keep the 14-digit account on Parsian credits and debits without treating other leading numbers as accounts.

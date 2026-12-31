@@ -28,6 +28,7 @@ private fun posFields(body: String): Triple<String, String?, String?> {
 }
 
 private const val BLANK = '\u0000'
+private const val MAX_RIAL = 9_007_199_254_740_991L
 
 private class Money(val start: Int, val value: Long, val sign: String?, val unit: PrintedUnit, val role: String)
 
@@ -48,7 +49,8 @@ public object BankSms {
      *
      * @param sender sender ID (`B.Pasargad`, `+989999987641`, an Android package name...).
      * @param strict when true (default) an unknown [sender] yields `null`.
-     * @return the parsed message, or `null` for OTPs, adverts, pending transfers and unknown senders.
+     * @return a transaction or balance notice, or `null` for a rejected message.
+     * An amount, balance or fee outside the safe integer range in rials rejects the whole message.
      */
     @JvmStatic
     @JvmOverloads
@@ -74,7 +76,7 @@ public object BankSms {
         for (match in Patterns.URL.findAll(normalized)) blank(chars, match.range.first, match.range.last + 1)
         val date = extractDate(normalized, chars)
         val accounts = extractAccounts(normalized, chars, bank)
-        val money = extractMoney(String(chars))
+        val money = extractMoney(String(chars)) ?: return null
 
         var amounts = money.filter { it.role == "amount" }
         var fees = money.filter { it.role == "fee" }
@@ -103,6 +105,9 @@ public object BankSms {
             return null
         }
 
+        val balanceUnit = amount?.unit ?: PrintedUnit.NONE
+        if (money.any { it.value > MAX_RIAL / rialFactor(it, balanceUnit) }) return null
+
         var own: AccountRef? = null
         var counterparty: AccountRef? = null
         for ((ref, preposition) in accounts) {
@@ -122,7 +127,7 @@ public object BankSms {
             senderVerified = verified,
             direction = direction,
             amount = amount?.let { rial(it) },
-            balance = balanceMoney?.let { signedBalance(it, amount?.unit ?: PrintedUnit.NONE) },
+            balance = balanceMoney?.let { rial(it, balanceUnit) },
             fee = fees.firstOrNull()?.let { rial(it) },
             unit = unit,
             channel = if (kind == Kind.TRANSACTION) channelOf(normalized) else Channel.UNKNOWN,
@@ -290,7 +295,7 @@ public object BankSms {
         return accounts.sortedBy { it.first }.map { it.second to it.third }
     }
 
-    private fun extractMoney(masked: String): List<Money> {
+    private fun extractMoney(masked: String): List<Money>? {
         val found = mutableListOf<Money>()
         var previousEnd = 0
         for (match in Patterns.MONEY.findAll(masked)) {
@@ -318,7 +323,7 @@ public object BankSms {
             } else if (Patterns.FEE_LABEL.containsMatchIn(before)) {
                 role = "fee"
             }
-            val value = digits.replace(",", "").replace(".", "").toLong()
+            val value = digits.replace(",", "").replace(".", "").toLongOrNull() ?: return null
             found += Money(start, value, sign, unit, role)
         }
         return found
@@ -348,14 +353,13 @@ public object BankSms {
     private fun channelOf(text: String): Channel =
         Patterns.CHANNELS.firstOrNull { it.second.containsMatchIn(text) }?.first ?: Channel.UNKNOWN
 
-    private fun rial(money: Money, fallbackUnit: PrintedUnit = PrintedUnit.NONE): Long {
-        val unit = if (money.unit != PrintedUnit.NONE) money.unit else fallbackUnit
-        return if (unit == PrintedUnit.TOMAN) money.value * 10 else money.value
+    private fun rialFactor(money: Money, balanceUnit: PrintedUnit): Long {
+        val unit = if (money.role == "balance" && money.unit == PrintedUnit.NONE) balanceUnit else money.unit
+        return if (unit == PrintedUnit.TOMAN) 10L else 1L
     }
 
-    // A minus sign on the balance figure means the account is overdrawn.
-    private fun signedBalance(money: Money, fallbackUnit: PrintedUnit): Long {
-        val value = rial(money, fallbackUnit)
-        return if (money.sign == "-") -value else value
+    private fun rial(money: Money, balanceUnit: PrintedUnit = PrintedUnit.NONE): Long {
+        val value = money.value * rialFactor(money, balanceUnit)
+        return if (money.role == "balance" && money.sign == "-") -value else value
     }
 }

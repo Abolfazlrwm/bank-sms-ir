@@ -129,7 +129,11 @@ fun main() {
 - A `transaction` has an `amount` and a `direction` (`in` or `out`). Both fields
   are `null` for a `balance` notice. A balance can be negative. A missing balance is `null`, not zero.
 - `amount`, `balance` and `fee` are in rials. An amount without a unit is treated as
-  rials (`unit: "none"`). `fee` is `null` unless the message states a separate charge.
+  rials (`unit: "none"`). A balance without a unit inherits the transaction unit.
+  `fee` is `null` unless the message states a separate charge.
+- [Unreleased](CHANGELOG.md#unreleased): if the absolute value of an amount, balance or fee
+  exceeds 9,007,199,254,740,991 rials after conversion, the parser rejects the entire message.
+  This keeps the last rial exact in all three languages.
 - Dates can be partial. `date.gregorian` requires a complete Jalali date.
 - The parser extracts `merchant` and `terminalId` only from explicit labels.
 - If the parser finds no transaction or balance, it returns `null` (`None` in Python).

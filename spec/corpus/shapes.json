@@ -575,6 +575,157 @@
         "counterparty": null,
         "date": "?-09-14 09:41"
       }
+    },
+    {
+      "id": "shape-rial-limit",
+      "sender": "0999 992 0000",
+      "body": [
+        "واریز مبلغ ۹٬۰۰۷٬۱۹۹٬۲۵۴٬۷۴۰٬۹۹۱ ریال",
+        "مانده -۹٬۰۰۷٬۱۹۹٬۲۵۴٬۷۴۰٬۹۹۱ ریال"
+      ],
+      "source": "variation",
+      "note": "The largest safe integer is valid for both a deposit and a negative balance.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SAMAN",
+        "senderVerified": true,
+        "direction": "in",
+        "amount": 9007199254740991,
+        "balance": -9007199254740991,
+        "fee": null,
+        "unit": "rial",
+        "channel": "unknown",
+        "account": null,
+        "counterparty": null,
+        "date": null
+      }
+    },
+    {
+      "id": "shape-toman-limit",
+      "sender": "0999 998 7641",
+      "body": [
+        "واریز مبلغ 900,719,925,474,099 تومان",
+        "مانده 9,007,199,254,740,991 ریال"
+      ],
+      "source": "variation",
+      "note": "The largest whole toman amount fits. The balance has its own rial unit.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "BLU",
+        "senderVerified": true,
+        "direction": "in",
+        "amount": 9007199254740990,
+        "balance": 9007199254740991,
+        "fee": null,
+        "unit": "toman",
+        "channel": "unknown",
+        "account": null,
+        "counterparty": null,
+        "date": null
+      }
+    },
+    {
+      "id": "shape-rial-over-limit",
+      "sender": "0999 992 0000",
+      "body": [
+        "واریز مبلغ ۹٬۰۰۷٬۱۹۹٬۲۵۴٬۷۴۰٬۹۹۲ ریال",
+        "مانده ۸٬۰۰۰٬۰۰۰ ریال"
+      ],
+      "source": "variation",
+      "note": "One rial above the limit invalidates the transaction, even with a valid balance.",
+      "expect": null
+    },
+    {
+      "id": "shape-toman-over-limit",
+      "sender": "0999 998 7641",
+      "body": [
+        "واریز مبلغ 900,719,925,474,100 تومان",
+        "مانده 3,000,000 تومان"
+      ],
+      "source": "variation",
+      "note": "The printed number fits, but the amount in rials does not.",
+      "expect": null
+    },
+    {
+      "id": "shape-negative-balance-over-limit",
+      "sender": "0999 992 0000",
+      "body": [
+        "مانده حساب شما: -9,007,199,254,740,992 ریال"
+      ],
+      "source": "variation",
+      "note": "The limit also applies to an overdrawn account with no transaction.",
+      "expect": null
+    },
+    {
+      "id": "shape-inherited-balance-over-limit",
+      "sender": "0999 998 7641",
+      "body": [
+        "واریز مبلغ 250,000 تومان",
+        "مانده 900,719,925,474,100"
+      ],
+      "source": "variation",
+      "note": "An unmarked balance inherits the transaction’s toman unit.",
+      "expect": null
+    },
+    {
+      "id": "shape-fee-over-limit",
+      "sender": "0999 992 0000",
+      "body": [
+        "برداشت مبلغ 5,000,000 ریال",
+        "مانده 200,000,000 ریال",
+        "کارمزد 900,719,925,474,100 تومان"
+      ],
+      "source": "variation",
+      "note": "An out-of-range fee invalidates the withdrawal, not just the fee field.",
+      "expect": null
+    },
+    {
+      "id": "shape-large-account-reference",
+      "sender": "0999 992 0000",
+      "body": [
+        "برداشت 5,000,000 ریال",
+        "مانده حساب 9223372036854775808 : 50,000,000 ریال"
+      ],
+      "source": "variation",
+      "note": "An account reference is an identifier, not a monetary value.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SAMAN",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 5000000,
+        "balance": 50000000,
+        "fee": null,
+        "unit": "rial",
+        "channel": "unknown",
+        "account": "account:5808",
+        "counterparty": null,
+        "date": null
+      }
+    },
+    {
+      "id": "shape-large-debt-balance",
+      "sender": "0999 992 0000",
+      "body": [
+        "قسط تسهیلات پرداخت مبلغ 3,000,000 ریال",
+        "مانده بدهی 9,223,372,036,854,775,808 ریال"
+      ],
+      "source": "variation",
+      "note": "The loan balance is excluded before checking the payment amount.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SAMAN",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 3000000,
+        "balance": null,
+        "fee": null,
+        "unit": "rial",
+        "channel": "unknown",
+        "account": null,
+        "counterparty": null,
+        "date": null
+      }
     }
   ]
 }
