@@ -58,8 +58,9 @@ public object BankSms {
     /**
      * Parse one message.
      *
-     * @param sender sender ID (`B.Pasargad`, `+989999987641`, an Android package name...).
-     * @param strict when true (default) an unknown [sender] yields `null`.
+     * @param sender sender ID to look up. If null or blank, try to identify the bank from the text.
+     * @param strict reject an unknown, nonblank [sender] by default. If false, try the text instead.
+     * A bank identified from the text alone leaves [ParsedSms.senderVerified] false.
      * @return a transaction or balance notice, or `null` for a rejected message.
      * An amount, balance or fee outside the safe integer range in rials rejects the whole message.
      */

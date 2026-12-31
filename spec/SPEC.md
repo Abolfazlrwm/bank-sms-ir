@@ -9,11 +9,15 @@ These rules and the golden corpus define the expected output of the Python, Type
 | input | meaning |
 |---|---|
 | `text` | Message body exactly as received. Any digits (ASCII / Persian / Arabic-Indic), any yeh/kaf. |
-| `sender` | Sender ID: shortcode, mobile number in any form, lettered header (`B.Pasargad`) or Android package for app notifications. |
-| `strict` | When a sender is given but unknown: `true` → `null`; `false` → bank guessed from the body, `senderVerified = false`. |
+| `sender` | Optional sender ID: a shortcode, mobile number, lettered header (`B.Pasargad`) or Android package name for app notifications. |
+| `strict` | Applies to an unknown, nonblank sender ID. `true` (default) rejects the message; `false` lets the parser look for the bank in the body instead. |
 
-**Security rule.** Only results with `senderVerified: true` may move money in a ledger.
-A sender match is not proof of payment. Anyone can send an SMS whose body *looks* like a bank message.
+On a parsed result, `senderVerified` is `true` only when the ID supplied by the caller matches
+an entry in the [bank registry](banks.json). An omitted or blank ID uses body matching in either
+mode. Body matching can identify a bank or leave `bank` null; it never sets `senderVerified` to `true`.
+
+A registry match does not authenticate the message or confirm that money moved. Do not credit
+an account or mark an order paid on the strength of a parsed SMS alone.
 
 ## 2. Output (canonical JSON)
 

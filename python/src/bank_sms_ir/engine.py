@@ -184,7 +184,11 @@ class PrintedDate:
 
 @dataclass(frozen=True)
 class ParsedSms:
-    """A parsed bank message. Amounts are always in Rial."""
+    """A parsed bank message with amounts in rials.
+
+    ``sender_verified`` is true only when the supplied sender ID matched the bank
+    registry. The match does not authenticate the message or confirm a payment.
+    """
 
     kind: str  # "transaction" | "balance"
     bank: Optional[str]
@@ -545,10 +549,10 @@ def parse(text: str, sender: Optional[str] = None, *, strict: bool = True) -> Op
     """Parse one bank SMS.
 
     :param text: the message body, exactly as received (any digits, any yeh/kaf).
-    :param sender: the sender ID (``"B.Pasargad"``, ``"+989999987641"``...). When given and
-        ``strict`` is true, a sender that is not a known bank yields ``None`` - this is what
-        stops a stranger from forging a bank-looking message.
-    :param strict: set to ``False`` to fall back to recognising the bank from the body text.
+    :param sender: Sender ID to look up in the bank registry. If omitted or blank,
+        the parser tries to identify the bank from the text.
+    :param strict: Reject an unknown, nonblank sender ID by default. With ``False``,
+        try the text instead. A body-only match leaves ``sender_verified`` false.
     :returns: a parsed transaction or balance notice, or ``None`` for a rejected message.
         An amount, balance or fee outside the safe integer range in rials rejects the whole message.
     """

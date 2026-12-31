@@ -48,7 +48,10 @@ export interface ParsedSms {
   kind: Kind;
   bank: string | null;
   bankName: string | null;
-  /** True only when the sender ID matched a known bank sender. Never trust money from unverified messages. */
+  /**
+   * True when the supplied sender ID matched the bank registry.
+   * This does not authenticate the message or confirm payment.
+   */
   senderVerified: boolean;
   direction: Direction | null;
   /** Always in Rial. */
@@ -68,8 +71,8 @@ export interface ParsedSms {
 }
 
 export interface ParseOptions {
-  /** Sender ID, e.g. `B.Pasargad` or `+989999987641`. */
+  /** Sender ID to look up. If omitted or blank, the parser looks for the bank in the text. */
   sender?: string | null;
-  /** Default `true`: an unknown sender yields `null`. Set `false` to guess the bank from the body. */
+  /** Reject an unknown, nonblank sender ID by default. Set `false` to allow body matching instead. */
   strict?: boolean;
 }
