@@ -60,6 +60,15 @@ They describe what the SMS says, not who actually processed a payment. Fixtures 
    A standalone `YYMMDD-HH:mm` line uses the same two-digit year rule as `YY/MM/DD`.
    A time can follow its label without a space (`ساعت:18:32`). The anonymizer leaves it intact.
 5. **Money candidates** — grouped numbers, or bare numbers with a unit, sign, or money label right before them.
+   After normalization, a grouped integer must use one separator (`,` or `.`), with 1–3 digits
+   before the first separator and exactly 3 in every later group. `۲۵۰٬۰۰۰` and `250.000` both
+   mean `250000`; `250,00`, `1,250.000` and `250, 000` are not amounts. Reject the whole message
+   for malformed grouping in an amount, balance or fee, even when another field is valid. Do not
+   return a prefix or fall back to a balance notice. A standalone number can itself be an amount;
+   a dotted account such as `612.420.1501473.6` before the balance delimiter is an identifier.
+   Punctuation can end a field (`250,000. مانده:`), but a separator before the unit leaves an
+   empty group (`250, تومان`). Dates, accounts, equivalent amounts and debt balances are excluded.
+   A tracking code such as `کد پیگیری 1,25` is not a reason to reject an otherwise valid payment.
 6. **Classify** each candidate by the label right before it on the same line: `مانده/موجودی` → balance (unless the gap says `کیف / بدهی / وام / تسهیلات / قسط / اعتبار`), `کارمزد` → fee, `معادل` → ignored, otherwise amount. A sign on a balance figure is kept (`مانده:-1,750,000` or `مانده:1,750,000-` → `-1750000`).
 7. **Direction** — sign on the amount wins (`-30,000,000`, `4,100,000-`, `+`); else direction words (`واریز نشست دریافت سود بازپرداخت …` vs `برداشت پرید خرید پرداخت کارمزد خودپرداز`); if both, the nearest one before the amount; if none, `از حساب` (out) / `به حساب` (in).
 8. **Accounts** — a reference preceded by `از` on a deposit, or `به` on a withdrawal, is the counterparty; everything else is the own account.

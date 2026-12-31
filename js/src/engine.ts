@@ -8,9 +8,9 @@ import {
   CHANNELS,
   DATE_PATTERNS,
   DIRECTION_WORDS,
-  DOTTED_THOUSANDS,
   EQUIVALENT,
   FEE_LABEL,
+  GROUPED_MONEY,
   INCOMING,
   KESHAVARZI_CARD,
   LAST_WORD,
@@ -185,7 +185,14 @@ function extractAccounts(text: string, chars: string[], bank: Bank | null): Arra
   current = chars.join("");
   for (const match of current.matchAll(ACCOUNT_REF)) {
     const number = match[0];
-    if (DOTTED_THOUSANDS.test(number) || symbolCount(number, /[0-9]/g) < 6) continue;
+    if (GROUPED_MONEY.test(number) || symbolCount(number, /[0-9]/g) < 6) continue;
+    if (number.includes(".") && !/[-*]/.test(number)) {
+      const before = current.slice(0, match.index);
+      const after = current.slice(match.index + number.length);
+      const labeled = MONEY_LABEL.test(before) || BALANCE_LABEL.test(before) || FEE_LABEL.test(before);
+      const signed = before.endsWith("+") || /^[+-]/.test(after);
+      if (!/^ *[:：]/.test(after) && (labeled || signed || UNIT_AFTER.test(after.replace(/^[., ]+/, "")))) continue;
+    }
     accounts.push([
       match.index,
       { kind: "account", number, last4: last4(number) },
@@ -202,7 +209,7 @@ function extractAccounts(text: string, chars: string[], bank: Bank | null): Arra
   return accounts.map(([, ref, prep]) => [ref, prep]);
 }
 
-function extractMoney(masked: string): Money[] {
+function extractMoney(masked: string): Money[] | null {
   const found: Money[] = [];
   let previousEnd = 0;
   for (const match of masked.matchAll(MONEY)) {
@@ -215,7 +222,8 @@ function extractMoney(masked: string): Money[] {
     const unitMatch = UNIT_AFTER.exec(masked.slice(end));
     const unit: Unit = unitMatch ? (unitMatch[1] === "ریال" ? "rial" : "toman") : "none";
     const grouped = digits.includes(",") || digits.includes(".");
-    if (!(grouped || unitMatch || sign || MONEY_LABEL.test(before))) continue;
+    const marked = unitMatch !== null || sign !== undefined || MONEY_LABEL.test(before);
+    if (!(grouped || marked)) continue;
     previousEnd = end;
     if (EQUIVALENT.test(before)) continue;
     let role: Money["role"] = "amount";
@@ -225,6 +233,10 @@ function extractMoney(masked: string): Money[] {
       role = "balance";
     } else if (FEE_LABEL.test(before)) {
       role = "fee";
+    }
+    if (grouped && !GROUPED_MONEY.test(digits)) {
+      if (marked || role !== "amount" || /^ *$/.test(before)) return null;
+      continue;
     }
     found.push({ start, value: Number(digits.replace(/[.,]/g, "")), sign, unit, role });
   }
@@ -299,6 +311,7 @@ export function parse(text: string, options: ParseOptions = {}): ParsedSms | nul
   const date = extractDate(normalized, chars);
   const accounts = extractAccounts(normalized, chars, bank);
   const money = extractMoney(chars.join(""));
+  if (money === null) return null;
 
   let amounts = money.filter((m) => m.role === "amount");
   let fees = money.filter((m) => m.role === "fee");

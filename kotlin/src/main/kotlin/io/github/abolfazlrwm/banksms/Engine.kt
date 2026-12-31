@@ -279,7 +279,17 @@ public object BankSms {
         current = String(chars)
         for (match in Patterns.ACCOUNT_REF.findAll(current)) {
             val number = match.value
-            if (Patterns.DOTTED_THOUSANDS.matches(number) || number.count { it in '0'..'9' } < 6) continue
+            if (Patterns.GROUPED_MONEY.matches(number) || number.count { it in '0'..'9' } < 6) continue
+            if ('.' in number && '-' !in number && '*' !in number) {
+                val before = current.substring(0, match.range.first)
+                val after = current.substring(match.range.last + 1)
+                val next = after.trimStart(' ').firstOrNull()
+                val labeled = Patterns.MONEY_LABEL.containsMatchIn(before) || Patterns.BALANCE_LABEL.containsMatchIn(before) ||
+                    Patterns.FEE_LABEL.containsMatchIn(before)
+                val signed = before.endsWith('+') || after.startsWith('+') || after.startsWith('-')
+                val hasUnit = Patterns.UNIT_AFTER.containsMatchIn(after.trimStart('.', ',', ' '))
+                if (next != ':' && next != '：' && (labeled || signed || hasUnit)) continue
+            }
             accounts += Triple(
                 match.range.first,
                 AccountRef(AccountKind.ACCOUNT, number, last4(number)),
@@ -312,7 +322,8 @@ public object BankSms {
                 else -> PrintedUnit.NONE
             }
             val grouped = ',' in digits || '.' in digits
-            if (!(grouped || unitMatch != null || sign != null || Patterns.MONEY_LABEL.containsMatchIn(before))) continue
+            val marked = unitMatch != null || sign != null || Patterns.MONEY_LABEL.containsMatchIn(before)
+            if (!(grouped || marked)) continue
             previousEnd = end
             if (Patterns.EQUIVALENT.containsMatchIn(before)) continue
             var role = "amount"
@@ -322,6 +333,10 @@ public object BankSms {
                 role = "balance"
             } else if (Patterns.FEE_LABEL.containsMatchIn(before)) {
                 role = "fee"
+            }
+            if (grouped && !Patterns.GROUPED_MONEY.matches(digits)) {
+                if (marked || role != "amount" || before.all { it == ' ' }) return null
+                continue
             }
             val value = digits.replace(",", "").replace(".", "").toLongOrNull() ?: return null
             found += Money(start, value, sign, unit, role)

@@ -27,7 +27,13 @@ URL = re.compile(r"https?://\S+")
 TIME_TAIL = r"(?:[ ]*[-_]?[ ]*([0-9]{1,2}):([0-9]{2})(?::([0-9]{2}))?(?![0-9:]))?"
 DATE_PATTERNS = (
     ("ymd", re.compile(r"(?<![0-9/])([0-9]{4}|[0-9]{2})/([0-9]{1,2})/([0-9]{1,2})(?![0-9/])" + TIME_TAIL)),
-    ("ymd", re.compile(r"(?<![0-9.])(1[34][0-9]{2})\.([0-9]{1,2})\.([0-9]{1,2})(?![0-9.])" + TIME_TAIL)),
+    (
+        "ymd",
+        re.compile(
+            r"(?<![0-9.])(?<![0-9.,],)(1[34][0-9]{2})\.([0-9]{1,2})\.([0-9]{1,2})"
+            r"(?![0-9.]|,[.,]*[0-9]|[ ]*(?:ریال|تومان))" + TIME_TAIL
+        ),
+    ),
     ("ymd", re.compile(r"(?<![^\n])([0-9]{2})([0-9]{2})([0-9]{2})-([0-9]{2}):([0-9]{2})(?::([0-9]{2}))?(?=\r?\n|$)")),
     ("mmdd", re.compile(r"(?<![0-9])([0-9]{2})([0-9]{2})[ ]*-[ ]*([0-9]{1,2}):([0-9]{2})(?![0-9:])")),
     ("md", re.compile(r"(?<![0-9/])([0-9]{1,2})/([0-9]{1,2})(?![0-9/])" + TIME_TAIL)),
@@ -35,7 +41,7 @@ DATE_PATTERNS = (
 TIME = re.compile(r"(?:(?<![0-9:])|(?<=ساعت:))([0-9]{1,2}):([0-9]{2})(?::([0-9]{2}))?(?![0-9:])")
 
 ACCOUNT_LABELED = re.compile(
-    f"(?<![{LETTER}])(حساب|سپرده|کارت)[ ]*[:：]?[ ]*([0-9*]+(?:[-.][0-9*]+)*)(?![0-9*,]|[ ]*(?:ریال|تومان))"
+    f"(?<![{LETTER}])(حساب|سپرده|کارت)[ ]*[:：]?[ ]*([0-9*]+(?:[-.][0-9*]+)*)(?![0-9*,]|[.][.,]*[0-9]|[., ]*(?:ریال|تومان))"
 )
 ACCOUNT_HEADERS = {
     "PARSIAN": re.compile(r"^[ ]*([0-9]{14})[ ]*\n[ ]*مبلغ:[ ]*[0-9]+(?:,[0-9]{3})*[+-][ ]*\n[ ]*مانده:"),
@@ -45,14 +51,15 @@ ACCOUNT_HEADERS = {
     ),
 }
 KESHAVARZI_CARD = re.compile(r"[0-9]{4}\*")
-ACCOUNT_REF = re.compile(r"(?<![0-9*,.\-])[0-9*]+(?:[-.][0-9*]+){2,}(?![0-9*,])")
-DOTTED_THOUSANDS = re.compile(r"[0-9]{1,3}(?:\.[0-9]{3})+")
+ACCOUNT_REF = re.compile(r"(?<![0-9*,.\-])[0-9*]+(?:[-.][0-9*]+){2,}(?![0-9*,]|[.][.,]*[0-9])")
+GROUPED_MONEY = re.compile(r"[0-9]{1,3}([.,])[0-9]{3}(?:\1[0-9]{3})*")
 SLASH_REF = re.compile(r"(?<![0-9*])[0-9*]+(?:/[0-9*]+)+(?![0-9*])")
 MASK_RUN = re.compile(r"\*{2,}")
 LAST_WORD = re.compile(f"([{LETTER}\u200c]+)[^{LETTER}0-9]*$")
 
 MONEY = re.compile(
-    r"(?<![0-9A-Za-z.,])([+-])?([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,3}(?:\.[0-9]{3})+|[0-9]+)(?![0-9])([+-](?![0-9]))?"
+    r"(?<![0-9A-Za-z.,])([+-])?([.,]*[0-9]+(?:[ ]*[.,][., ]*[0-9]+)*"
+    r"(?:[ ]*[.,]+(?=[ ]*(?:ریال|تومان)|[+-]))?)([+-](?![0-9]))?"
 )
 UNIT_AFTER = re.compile(r"^[ ]*(ریال|تومان)")
 MONEY_LABEL = re.compile("(?:مبلغ|مانده|موجودی|برداشت|واریز|سود|پایا|ساتنا|انتقال|خرید|کارمزد)[ :]*$")
@@ -321,8 +328,21 @@ def _extract_accounts(text: str, chars: list[str], bank: Optional[Bank]) -> list
     current = "".join(chars)
     for match in ACCOUNT_REF.finditer(current):
         number = match.group(0)
-        if DOTTED_THOUSANDS.fullmatch(number) or sum(1 for ch in number if ch.isdigit()) < 6:
+        if GROUPED_MONEY.fullmatch(number) or sum(1 for ch in number if ch.isdigit()) < 6:
             continue
+        if "." in number and "-" not in number and "*" not in number:
+            before, after = current[: match.start()], current[match.end() :]
+            # An identifier can precede the balance's colon. In a monetary field,
+            # leave the dots in place so the money parser can validate them.
+            if not after.lstrip(" ").startswith((":", "：")) and (
+                MONEY_LABEL.search(before)
+                or BALANCE_LABEL.search(before)
+                or FEE_LABEL.search(before)
+                or before.endswith("+")
+                or after.startswith(("+", "-"))
+                or UNIT_AFTER.match(after.lstrip("., "))
+            ):
+                continue
         accounts.append(
             (match.start(), AccountRef("account", number, _last4(number)), _preposition(current[: match.start()]))
         )
@@ -348,7 +368,8 @@ def _extract_money(masked: str) -> Optional[list[_Money]]:
         unit_match = UNIT_AFTER.match(masked[end:])
         unit = {"ریال": "rial", "تومان": "toman"}[unit_match.group(1)] if unit_match else "none"
         grouped = "," in digits or "." in digits
-        if not (grouped or unit_match or sign or MONEY_LABEL.search(before)):
+        marked = bool(unit_match or sign or MONEY_LABEL.search(before))
+        if not (grouped or marked):
             continue
         previous_end = end
         if EQUIVALENT.search(before):
@@ -361,6 +382,10 @@ def _extract_money(masked: str) -> Optional[list[_Money]]:
             role = "balance"
         elif FEE_LABEL.search(before):
             role = "fee"
+        if grouped and not GROUPED_MONEY.fullmatch(digits):
+            if marked or role != "amount" or not before.strip(" "):
+                return None
+            continue
         magnitude = digits.replace(",", "").replace(".", "").lstrip("0") or "0"
         if len(magnitude) > _MAX_RIAL_DIGITS:
             return None
