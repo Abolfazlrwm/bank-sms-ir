@@ -153,10 +153,9 @@ When replacing the sample text in the demo, clear or replace the sample sender t
 The registry lists 31 banks and credit institutions. A [test case](spec/corpus/) covers
 a particular layout, not every message a bank sends.
 
-- **Sender IDs and test cases (13):** Mellat, Melli, Saderat, Saman, Blu, Refah, Pasargad,
-  Eghtesad Novin, Middle East, Resalat, Tejarat, Sepah and Keshavarzi.
-- **Sender IDs but no test cases yet (6):** Parsian, Day, Post Bank, Maskan, Mehr Iran and
-  Tose'e Ta'avon.
+- **Sender IDs and test cases (14):** Mellat, Melli, Saderat, Saman, Blu, Refah, Pasargad,
+  Eghtesad Novin, Middle East, Resalat, Tejarat, Sepah, Keshavarzi and Parsian.
+- **Sender IDs but no test cases yet (5):** Day, Post Bank, Maskan, Mehr Iran and Tose'e Ta'avon.
 - **Text recognition only (12):** Ayandeh, Shahr, Sina, Tourism Bank, Sarmayeh, Karafarin,
   Iran Zamin, Bank of Industry and Mine, Export Development Bank of Iran, Melal, Noor and Caspian.
 

@@ -22,6 +22,7 @@ export const ACCOUNT_LABELED = new RegExp(
   `(?<![${LETTER}])(حساب|سپرده|کارت)[ ]*[:：]?[ ]*([0-9*]+(?:[-.][0-9*]+)*)(?![0-9*,]|[ ]*(?:ریال|تومان))`,
   "dg",
 );
+export const PARSIAN_ACCOUNT = /^[ ]*([0-9]{14})[ ]*\n[ ]*مبلغ:[ ]*[0-9]+(?:,[0-9]{3})*[+-][ ]*\n[ ]*مانده:/d;
 export const KESHAVARZI_CARD = /^[0-9]{4}\*$/;
 export const ACCOUNT_REF = /(?<![0-9*,.\-])[0-9*]+(?:[-.][0-9*]+){2,}(?![0-9*,])/g;
 export const DOTTED_THOUSANDS = /^[0-9]{1,3}(?:\.[0-9]{3})+$/;

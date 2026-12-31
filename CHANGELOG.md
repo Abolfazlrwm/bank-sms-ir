@@ -11,6 +11,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Keep the 14-digit account on Parsian credits and debits without treating other leading numbers as accounts.
 - Read compact dates and card endings on Keshavarzi withdrawals. A standalone `bki. ir` footer identifies the bank without verifying the sender.
 - Read account, deposit and card numbers after a fullwidth colon, as in the Sepah `حساب：` label.
 - Read Tejarat card transfers labelled `انتقال از شتابی` (debit) or `انتقال به محلی` (credit) as transactions instead of balance notices.

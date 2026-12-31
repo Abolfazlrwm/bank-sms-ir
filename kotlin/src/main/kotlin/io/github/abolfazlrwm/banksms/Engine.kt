@@ -248,6 +248,12 @@ public object BankSms {
     private fun extractAccounts(chars: CharArray, bank: Bank?): List<Pair<AccountRef, String?>> {
         val accounts = mutableListOf<Triple<Int, AccountRef, String?>>()
         var current = String(chars)
+        val header = if (bank?.id == "PARSIAN") Patterns.PARSIAN_ACCOUNT.find(current)?.groups?.get(1) else null
+        if (header != null) {
+            val ref = AccountRef(AccountKind.ACCOUNT, header.value, last4(header.value))
+            accounts += Triple(header.range.first, ref, null)
+            blank(chars, header.range.first, header.range.last + 1)
+        }
         for (match in Patterns.ACCOUNT_LABELED.findAll(current)) {
             val numberGroup = match.groups[2]!!
             val number = numberGroup.value

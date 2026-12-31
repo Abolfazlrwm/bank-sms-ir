@@ -103,6 +103,11 @@ The [Keshavarzi withdrawals](corpus/keshavarzi.json) follow the layout recorded 
 The source identifies the bank by its footer, not by the test sender. One case supplies the
 existing `KESHAVARZI` registry entry; the other checks recognition without a sender.
 
+[Parsian's signed amounts](corpus/parsian.json) use the two account layouts reported in
+[realrate](https://github.com/nos486/realrate/blob/f441243a975c168cc8376910e623bc227584faec/api/tests/unit/bankSms.test.js#L23-L37).
+Only for Parsian, a 14-digit first line before a signed `مبلغ:` line and `مانده:` is an account.
+The source omits the sender; the tests use the registered `PARSIANBANK` header and also check the message without it.
+
 ## 5. Parity
 
 `python tools/parity.py --kotlin` compares the parsed JSON from all three implementations

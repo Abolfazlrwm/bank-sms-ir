@@ -23,6 +23,7 @@ internal object Patterns {
     val ACCOUNT_LABELED = Regex(
         "(?<![$LETTER])(حساب|سپرده|کارت)[ ]*[:：]?[ ]*([0-9*]+(?:[-.][0-9*]+)*)(?![0-9*,]|[ ]*(?:ریال|تومان))",
     )
+    val PARSIAN_ACCOUNT = Regex("""^[ ]*([0-9]{14})[ ]*\n[ ]*مبلغ:[ ]*[0-9]+(?:,[0-9]{3})*[+-][ ]*\n[ ]*مانده:""")
     val KESHAVARZI_CARD = Regex("""[0-9]{4}\*""")
     val ACCOUNT_REF = Regex("(?<![0-9*,.\\-])[0-9*]+(?:[-.][0-9*]+){2,}(?![0-9*,])")
     val DOTTED_THOUSANDS = Regex("[0-9]{1,3}(?:\\.[0-9]{3})+")
