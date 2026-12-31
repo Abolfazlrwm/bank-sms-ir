@@ -1,6 +1,7 @@
 import { jalaliToGregorian } from "./jalali.js";
 import { normalize } from "./normalize.js";
 import {
+  ACCOUNT_HEADERS,
   ACCOUNT_LABELED,
   ACCOUNT_REF,
   BALANCE_LABEL,
@@ -17,7 +18,6 @@ import {
   MONEY,
   MONEY_LABEL,
   NOT_ACCOUNT_BALANCE,
-  PARSIAN_ACCOUNT,
   REJECT,
   ROUTE_WORDS,
   SLASH_REF,
@@ -161,10 +161,10 @@ function preposition(before: string): string | null {
 const last4 = (number: string): string => (number.match(/[0-9*]/g) ?? []).slice(-4).join("");
 const symbolCount = (number: string, pattern: RegExp): number => (number.match(pattern) ?? []).length;
 
-function extractAccounts(chars: string[], bank: Bank | null): Array<[AccountRef, string | null]> {
+function extractAccounts(text: string, chars: string[], bank: Bank | null): Array<[AccountRef, string | null]> {
   const accounts: Array<[number, AccountRef, string | null]> = [];
   let current = chars.join("");
-  const header = bank?.id === "PARSIAN" ? PARSIAN_ACCOUNT.exec(current) : null;
+  const header = bank ? ACCOUNT_HEADERS.get(bank.id)?.exec(text) : null;
   if (header) {
     const number = header[1] as string;
     const [start, end] = (header.indices as RegExpIndicesArray)[1] as [number, number];
@@ -297,7 +297,7 @@ export function parse(text: string, options: ParseOptions = {}): ParsedSms | nul
   const chars = normalized.split("");
   for (const match of normalized.matchAll(URL)) blank(chars, match.index, match.index + match[0].length);
   const date = extractDate(normalized, chars);
-  const accounts = extractAccounts(chars, bank);
+  const accounts = extractAccounts(normalized, chars, bank);
   const money = extractMoney(chars.join(""));
 
   let amounts = money.filter((m) => m.role === "amount");

@@ -35,7 +35,13 @@ TIME = re.compile(r"(?:(?<![0-9:])|(?<=ساعت:))([0-9]{1,2}):([0-9]{2})(?::([0
 ACCOUNT_LABELED = re.compile(
     f"(?<![{LETTER}])(حساب|سپرده|کارت)[ ]*[:：]?[ ]*([0-9*]+(?:[-.][0-9*]+)*)(?![0-9*,]|[ ]*(?:ریال|تومان))"
 )
-PARSIAN_ACCOUNT = re.compile(r"^[ ]*([0-9]{14})[ ]*\n[ ]*مبلغ:[ ]*[0-9]+(?:,[0-9]{3})*[+-][ ]*\n[ ]*مانده:")
+ACCOUNT_HEADERS = {
+    "PARSIAN": re.compile(r"^[ ]*([0-9]{14})[ ]*\n[ ]*مبلغ:[ ]*[0-9]+(?:,[0-9]{3})*[+-][ ]*\n[ ]*مانده:"),
+    "MEHR_IRAN": re.compile(
+        r"^[ ]*([0-9]{12})[ ]*\n[ ]*[0-9]{1,3}(?:,[0-9]{3})+[+-][ ]*\n"
+        r"[ ]*[0-9]{4}/[0-9]{1,2}/[0-9]{1,2}-[0-9]{2}:[0-9]{2}[ ]*\n[ ]*مانده:"
+    ),
+}
 KESHAVARZI_CARD = re.compile(r"[0-9]{4}\*")
 ACCOUNT_REF = re.compile(r"(?<![0-9*,.\-])[0-9*]+(?:[-.][0-9*]+){2,}(?![0-9*,])")
 DOTTED_THOUSANDS = re.compile(r"[0-9]{1,3}(?:\.[0-9]{3})+")
@@ -291,10 +297,11 @@ def _last4(number: str) -> str:
     return "".join(symbols[-4:])
 
 
-def _extract_accounts(chars: list[str], bank: Optional[Bank]) -> list[tuple[AccountRef, Optional[str]]]:
+def _extract_accounts(text: str, chars: list[str], bank: Optional[Bank]) -> list[tuple[AccountRef, Optional[str]]]:
     accounts: list[tuple[int, AccountRef, Optional[str]]] = []
     current = "".join(chars)
-    header = PARSIAN_ACCOUNT.match(current) if bank and bank.id == "PARSIAN" else None
+    pattern = ACCOUNT_HEADERS.get(bank.id) if bank else None
+    header = pattern.match(text) if pattern else None
     if header:
         number = header.group(1)
         accounts.append((header.start(1), AccountRef("account", number, _last4(number)), None))
@@ -429,7 +436,7 @@ def parse(text: str, sender: Optional[str] = None, *, strict: bool = True) -> Op
     for match in URL.finditer(normalized):
         _blank(chars, match.start(), match.end())
     date = _extract_date(normalized, chars)
-    accounts = _extract_accounts(chars, bank)
+    accounts = _extract_accounts(normalized, chars, bank)
     money = _extract_money("".join(chars))
 
     amounts = [m for m in money if m.role == "amount"]
