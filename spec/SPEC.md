@@ -139,3 +139,10 @@ this layout came from a received Tose'e Ta'avon message.
 
 `python tools/parity.py --kotlin` compares the parsed JSON from all three implementations
 for each case, using 10 message variants and 3 sender modes.
+
+Each runner must return one result per input, in order. A rejected message takes a `null`
+slot. A missing result or an extra one fails the comparison.
+
+Object key order and whitespace between JSON tokens do not matter. Field names, types and
+values must match, including nested fields. For example, `senderVerified: true` is not
+`senderVerified: 1`, and an absent `fee` is not `fee: null`.

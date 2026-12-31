@@ -1,12 +1,7 @@
 #!/usr/bin/env python3
-"""Differential test: the Python and TypeScript parsers must agree on every input.
+"""Compare full parser results for corpus cases and their input variations.
 
-Inputs are the golden corpus plus deterministic mutations of it (Persian digits, joined
-lines, reversed lines, no sender, loose mode...), so the two engines are compared far
-beyond the hand-written expectations.
-
-    python tools/parity.py            # Python vs TypeScript (requires `npm run build` in js/)
-    python tools/parity.py --kotlin   # ... and Kotlin (requires JDK 17)
+Build the TypeScript package first. Add --kotlin to check the JVM library too.
 """
 
 from __future__ import annotations
@@ -43,60 +38,108 @@ def mutations(lines: list[str]) -> list[str]:
     ]
 
 
-def main() -> int:
-    inputs = []
-    for file in sorted((ROOT / "spec" / "corpus").glob("*.json")):
-        for case in json.loads(file.read_text(encoding="utf-8"))["cases"]:
-            for text in mutations(case["body"]):
-                inputs.append({"text": text, "sender": case["sender"], "strict": True})
-                inputs.append({"text": text, "sender": None, "strict": True})
-                inputs.append({"text": text, "sender": "+989121234567", "strict": False})
+def first_difference(expected: object, actual: object, path: str = "$") -> str | None:
+    if type(expected) is not type(actual):
+        return f"{path}: expected {type(expected).__name__}, got {type(actual).__name__}"
+    if isinstance(expected, dict) and isinstance(actual, dict):
+        for key, value in expected.items():
+            if key not in actual:
+                return f"{path}.{key}: missing field"
+            difference = first_difference(value, actual[key], f"{path}.{key}")
+            if difference:
+                return difference
+        if len(actual) != len(expected):
+            return f"{path}: unexpected field"
+    elif expected != actual:
+        return f"{path}: values differ"
+    return None
 
-    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as handle:
-        json.dump(inputs, handle, ensure_ascii=False)
-        path = handle.name
-    completed = subprocess.run(
-        ["node", str(ROOT / "js" / "scripts" / "parity.mjs"), path],
-        capture_output=True,
-        check=True,
-        encoding="utf-8",
-    )
-    js_results = json.loads(completed.stdout)
-    engines = {"typescript": js_results}
 
-    if "--kotlin" in sys.argv:
-        output = path + ".kotlin.json"
-        gradlew = ROOT / "kotlin" / ("gradlew.bat" if os.name == "nt" else "gradlew")
-        subprocess.run(
-            [str(gradlew), "-q", "parityDump", f"-Pinput={path}", f"-Poutput={output}"],
-            cwd=ROOT / "kotlin",
-            check=True,
-        )
-        engines["kotlin"] = json.loads(Path(output).read_text(encoding="utf-8"))
-        Path(output).unlink()
-    Path(path).unlink()
+def compare(name: str, payload: str, expected: list[tuple[str, object]]) -> bool:
+    try:
+        results = json.loads(payload)
+    except json.JSONDecodeError as error:
+        print(f"{name}: invalid JSON at line {error.lineno}, column {error.colno}", file=sys.stderr)
+        return False
+    if not isinstance(results, list):
+        print(f"{name}: expected a JSON array of results", file=sys.stderr)
+        return False
+    if len(results) != len(expected):
+        print(f"{name}: expected {len(expected)} results, got {len(results)}", file=sys.stderr)
+        return False
 
     mismatches = 0
-    python_results = []
-    for item in inputs:
-        result = parse(item["text"], item["sender"], strict=item["strict"])
-        python_results.append(result.to_dict() if result else None)
-    for name, results in engines.items():
-        engine_mismatches = 0
-        for item, expected, actual in zip(inputs, python_results, results):
-            if expected != actual:
-                engine_mismatches += 1
-                if engine_mismatches <= 5:
-                    print(f"MISMATCH python vs {name}:", json.dumps(item, ensure_ascii=False))
-                    print("  python:", json.dumps(expected, ensure_ascii=False))
-                    print(f"  {name}:", json.dumps(actual, ensure_ascii=False))
-        parsed = sum(1 for r in results if r is not None)
-        print(
-            f"parity python ⇄ {name}: {len(inputs) - engine_mismatches}/{len(inputs)} identical "
-            f"({parsed} parsed, {len(inputs) - parsed} rejected)"
+    for (label, wanted), actual in zip(expected, results, strict=True):
+        difference = first_difference(wanted, actual)
+        if difference:
+            mismatches += 1
+            if mismatches <= 5:
+                print(f"python vs {name}: {label}, {difference}", file=sys.stderr)
+    parsed = sum(result is not None for result in results)
+    total = len(results)
+    print(
+        f"parity python vs {name}: {total - mismatches}/{total} identical ({parsed} parsed, {total - parsed} rejected)"
+    )
+    return mismatches == 0
+
+
+def run_engines(inputs: list[dict[str, object]], kotlin: bool) -> dict[str, str]:
+    with tempfile.TemporaryDirectory(prefix="bank-sms-ir-") as directory:
+        path = Path(directory) / "inputs.json"
+        path.write_text(json.dumps(inputs, ensure_ascii=False), encoding="utf-8")
+        completed = subprocess.run(
+            ["node", str(ROOT / "js" / "scripts" / "parity.mjs"), str(path)],
+            capture_output=True,
+            check=True,
+            encoding="utf-8",
         )
-        mismatches += engine_mismatches
-    return 1 if mismatches else 0
+        outputs = {"typescript": completed.stdout}
+        if kotlin:
+            output = Path(directory) / "kotlin.json"
+            gradlew = ROOT / "kotlin" / ("gradlew.bat" if os.name == "nt" else "gradlew")
+            subprocess.run(
+                [str(gradlew), "-q", "parityDump", f"-Pinput={path}", f"-Poutput={output}"],
+                cwd=ROOT / "kotlin",
+                check=True,
+            )
+            outputs["kotlin"] = output.read_text(encoding="utf-8")
+        return outputs
+
+
+def main() -> int:
+    inputs: list[dict[str, object]] = []
+    expected: list[tuple[str, object]] = []
+    for file in sorted((ROOT / "spec" / "corpus").glob("*.json")):
+        for case in json.loads(file.read_text(encoding="utf-8"))["cases"]:
+            modes = [
+                ("as supplied", case["sender"], True),
+                ("no sender", None, True),
+                ("loose", "+989121234567", False),
+            ]
+            for index, text in enumerate(mutations(case["body"]), start=1):
+                for mode, sender, strict in modes:
+                    inputs.append({"text": text, "sender": sender, "strict": strict})
+                    result = parse(text, sender, strict=strict)
+                    label = f"{case['id']} variant {index} ({mode})"
+                    expected.append((label, result.to_dict() if result else None))
+
+    if not inputs:
+        print("parity: no corpus inputs found", file=sys.stderr)
+        return 1
+    try:
+        outputs = run_engines(inputs, kotlin="--kotlin" in sys.argv)
+    except subprocess.CalledProcessError as error:
+        print(f"parity: {Path(error.cmd[0]).name} exited with status {error.returncode}", file=sys.stderr)
+        return 1
+    except OSError as error:
+        print(f"parity: {error}", file=sys.stderr)
+        return 1
+
+    passed = True
+    for name, payload in outputs.items():
+        if not compare(name, payload, expected):
+            passed = False
+    return 0 if passed else 1
 
 
 if __name__ == "__main__":
