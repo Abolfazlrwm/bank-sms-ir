@@ -1,4 +1,4 @@
-name: 🏦 Bank SMS sample / نمونه پیامک بانک
+name: Bank SMS sample / نمونه پیامک بانک
 description: A message that is not supported or is parsed incorrectly. ANONYMISE IT FIRST.
 title: "[sample] "
 labels: ["bank-sample"]
@@ -6,8 +6,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        ⚠️ **Never paste a real message.** Use the anonymiser at https://abolfazlrwm.github.io/bank-sms-ir or `bank-sms-ir anonymize`.
-        ⚠️ **پیامک واقعی را نگذارید.** ابتدا آن را در دمو یا با دستور `bank-sms-ir anonymize` ناشناس کنید.
+        **Never paste a real message.** Use the anonymiser at https://abolfazlrwm.github.io/bank-sms-ir or `bank-sms-ir anonymize`.
+
+        **پیامک واقعی را نگذارید.** ابتدا آن را در دمو یا با دستور `bank-sms-ir anonymize` ناشناس کنید.
   - type: input
     id: bank
     attributes:
@@ -17,10 +18,14 @@ body:
   - type: input
     id: sender
     attributes:
-      label: Sender ID as shown on the phone / فرستنده
-      placeholder: "B.Pasargad, 0999 998 7641, 98700719…"
+      label: Sender ID (optional) / شناسهٔ فرستنده (اختیاری)
+      description: |
+        Use only a public bank sender ID, not a personal phone number. Leave this field blank if you don't know the ID.
+
+        فقط شناسهٔ عمومی بانک را بنویسید، نه شمارهٔ شخصی. اگر شناسه را نمی‌دانید، این کادر را خالی بگذارید.
+      placeholder: B.Pasargad
     validations:
-      required: true
+      required: false
   - type: textarea
     id: sms
     attributes:
