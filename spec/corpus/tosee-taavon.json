@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "tosee-taavon-signed-debit",
+      "sender": "TTBANK",
+      "body": [
+        "4621.136.8642247.6",
+        "59,308,852-",
+        "15:34 06/24",
+        "مانده: 7,625,172"
+      ],
+      "source": "variation",
+      "note": "Public test fixture, not a confirmed SMS. The minus sign follows the amount and the time precedes the date.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "TOSEE_TAAVON",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 59308852,
+        "balance": 7625172,
+        "fee": null,
+        "unit": "none",
+        "channel": "unknown",
+        "account": "account:2476",
+        "counterparty": null,
+        "date": "?-06-24 15:34"
+      }
+    },
+    {
+      "id": "tosee-taavon-no-sender",
+      "sender": "",
+      "body": [
+        "4621.136.8642247.6",
+        "59,308,852-",
+        "15:34 06/24",
+        "مانده: 7,625,172"
+      ],
+      "source": "variation",
+      "note": "A dotted account and a signed amount are not specific to one bank.",
+      "expect": {
+        "kind": "transaction",
+        "bank": null,
+        "senderVerified": false,
+        "direction": "out",
+        "amount": 59308852,
+        "balance": 7625172,
+        "fee": null,
+        "unit": "none",
+        "channel": "unknown",
+        "account": "account:2476",
+        "counterparty": null,
+        "date": "?-06-24 15:34"
+      }
+    },
+    {
+      "id": "tosee-taavon-longer-header",
+      "sender": "TTBANKX",
+      "body": [
+        "4621.136.8642247.6",
+        "59,308,852-",
+        "15:34 06/24",
+        "مانده: 7,625,172"
+      ],
+      "source": "variation",
+      "note": "An extra letter makes the header a different sender. Strict mode rejects it.",
+      "expect": null
+    }
+  ]
+}

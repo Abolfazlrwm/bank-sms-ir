@@ -128,6 +128,13 @@ three lines: a grouped amount with a trailing sign, `YYYY/M/D-HH:mm` and `مان
 [debit and credit examples in realrate](https://github.com/nos486/realrate/blob/f441243a975c168cc8376910e623bc227584faec/api/tests/unit/bankSms.test.js#L154-L164)
 use `B.QMEHRIRAN`. Neither body names the bank, so without the sender both `bank` and `account` are null.
 
+The [TTBANK cases](corpus/tosee-taavon.json) are `variation` only. A
+[sender report](https://github.com/doxigo/muchToman/issues/70) identifies Tose'e Ta'avon but includes no SMS body.
+The four fields in [`pasargad-signed-figure`](corpus/pasargad.json) also appear in a
+[public parser test](https://github.com/oujekhial-cyber/Malino/blob/1b1e77964b506d35d0e9d92e76b2c185d6a566bd/app/src/test/java/ir/kharjyar/app/TtBankAutoDetectionTest.kt#L5-L11),
+with the sign after the amount and the time before the date. The test does not establish that
+this layout came from a received Tose'e Ta'avon message.
+
 ## 5. Parity
 
 `python tools/parity.py --kotlin` compares the parsed JSON from all three implementations
