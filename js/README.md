@@ -3,11 +3,11 @@
 Parse Iranian bank SMS messages offline in Node.js 18+ or a browser bundle.
 The package ships ES modules and TypeScript types with no runtime dependencies.
 
-Download the npm tarball from [GitHub release v0.3.2](https://github.com/Abolfazlrwm/bank-sms-ir/releases/tag/v0.3.2)
-and run this in your project, adjusting the path to the downloaded file:
+Download the tarball from the [latest GitHub release](https://github.com/Abolfazlrwm/bank-sms-ir/releases/latest).
+Run this in your project, replacing `VERSION` with the version in the downloaded filename:
 
 ```sh
-npm install ./bank-sms-ir-0.3.2.tgz
+npm install ./bank-sms-ir-VERSION.tgz
 ```
 
 ```ts

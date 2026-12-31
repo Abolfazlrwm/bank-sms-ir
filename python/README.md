@@ -7,7 +7,7 @@ Parse Iranian bank SMS messages offline with Python 3.10 or later. No runtime de
 Install from [PyPI](https://pypi.org/project/bank-sms-ir/) and check the version:
 
 ```sh
-python -m pip install bank-sms-ir
+python -m pip install --upgrade bank-sms-ir
 python -m bank_sms_ir --version
 ```
 
@@ -31,6 +31,13 @@ is `"toman"`. Use `tx.to_dict()` to get the [JSON fields](https://github.com/Abo
 Without a sender, or with `strict=False` for an unknown sender, the parser tries to
 identify the bank from the text. `sender_verified` indicates a sender ID match,
 not proof of payment.
+
+## Upgrading from 0.3.2
+
+Do not treat a rejected SMS as a zero-value transaction, or a missing separate fee as zero.
+For example, `250,00 تومان` is rejected rather than read as 250 rials. When reprocessing
+stored messages, reconcile the new result with the record for the same SMS before inserting
+another entry. See the [upgrade notes](https://github.com/Abolfazlrwm/bank-sms-ir/blob/main/CHANGELOG.md#upgrading-from-032).
 
 ## Command line
 
