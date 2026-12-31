@@ -113,6 +113,11 @@ The sender `+9850004920` and [Maskan withdrawal and bill layouts](corpus/maskan.
 [MyPocket](https://github.com/HamedMasafi/MyPocket/blob/d181e57f146ef2b151d7aa2c3beadf59f3850501/assets/sms_patterns/maskan.json#L38-L42) also lists the sender.
 Left-to-right marks surround the signed amounts. The short dates have no year.
 
+The [Day Bank deposit](corpus/dey.json) comes from a single
+[reported example](https://github.com/Shahabsh13/My-Money-Accounting/blob/d93470ccaf44db1c7a4291a2096a387ab8c4c791/app/src/main/assets/src/data/bank-sms-samples.js#L689-L710)
+with the `DayBank` sender. The four asterisks after `کارت:` stand for the whole card reference;
+no card digits are visible. The other two cases change only the sender.
+
 ## 5. Parity
 
 `python tools/parity.py --kotlin` compares the parsed JSON from all three implementations
