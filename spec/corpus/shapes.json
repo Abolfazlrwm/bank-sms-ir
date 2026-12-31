@@ -864,6 +864,64 @@
         "counterparty": null,
         "date": null
       }
+    },
+    {
+      "id": "shape-grouping-long",
+      "sender": "0999 992 0000",
+      "body": [
+        "واریز",
+        "250,0000",
+        "مانده 3,000,000 ریال"
+      ],
+      "source": "variation",
+      "note": "A malformed number on its own line must not turn a deposit into a balance notice.",
+      "expect": null
+    },
+    {
+      "id": "shape-grouping-embedded-date",
+      "sender": "0999 992 0000",
+      "body": [
+        "واریز مبلغ 1,1405.06.11 ریال",
+        "مانده 3,000,000 ریال"
+      ],
+      "source": "variation",
+      "note": "The date matcher must not remove the tail of a mixed-separator amount.",
+      "expect": null
+    },
+    {
+      "id": "shape-grouping-fee-description",
+      "sender": "0999 992 0000",
+      "body": [
+        "برداشت 250,000 تومان",
+        "کارمزد خدمات:1.250.00"
+      ],
+      "source": "variation",
+      "note": "The fee label still applies when a description separates the label from the number.",
+      "expect": null
+    },
+    {
+      "id": "shape-grouping-implicit-account",
+      "sender": "0999 992 0000",
+      "body": [
+        "واریز 250,000 تومان",
+        "مانده 612.420.1501473.6 : 30.000.000 ریال"
+      ],
+      "source": "variation",
+      "note": "An account before the balance delimiter is an identifier, even without an account label.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SAMAN",
+        "senderVerified": true,
+        "direction": "in",
+        "amount": 2500000,
+        "balance": 30000000,
+        "fee": null,
+        "unit": "toman",
+        "channel": "unknown",
+        "account": "account:4736",
+        "counterparty": null,
+        "date": null
+      }
     }
   ]
 }
