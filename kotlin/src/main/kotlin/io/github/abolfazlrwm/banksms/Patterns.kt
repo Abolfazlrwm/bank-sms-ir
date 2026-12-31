@@ -50,6 +50,9 @@ internal object Patterns {
 
     val DIRECTION_WORDS =
         Regex("بازپرداخت|واریز|نشست|دریافت|سود|عودت|برگشت|ابطال|برداشت|پرید|خرید|پرداخت|کارمزد|خودپرداز")
+    val AMOUNT_FIELD = Regex(
+        "(?:^|[؛;،|,.]|(?<![${LETTER}\u200c])(?:${DIRECTION_WORDS.pattern}|انتقال|به|ریال|تومان) )[ ]*مبلغ[ ]*[:：]?[ ]*$",
+    )
     val INCOMING = setOf("بازپرداخت", "واریز", "نشست", "دریافت", "سود", "عودت", "برگشت", "ابطال")
     // Weaker evidence, used only when no direction word is present.
     val ROUTE_WORDS = Regex("(از|به)[ ]+(?:حساب|کارت|سپرده)")

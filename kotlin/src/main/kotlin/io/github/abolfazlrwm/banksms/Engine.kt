@@ -30,7 +30,14 @@ private fun posFields(body: String): Triple<String, String?, String?> {
 private const val BLANK = '\u0000'
 private const val MAX_RIAL = 9_007_199_254_740_991L
 
-private class Money(val start: Int, val value: Long, val sign: String?, val unit: PrintedUnit, val role: String)
+private class Money(
+    val start: Int,
+    val value: Long,
+    val sign: String?,
+    val unit: PrintedUnit,
+    val role: String,
+    val isAmountField: Boolean,
+)
 
 private class DateParts(
     var raw: String,
@@ -106,7 +113,18 @@ public object BankSms {
         }
 
         val balanceUnit = amount?.unit ?: PrintedUnit.NONE
-        if (money.any { it.value > MAX_RIAL / rialFactor(it, balanceUnit) }) return null
+        var fieldRials: Long? = null
+        var fieldSign: String? = null
+        for (m in money) {
+            if (m.value > MAX_RIAL / rialFactor(m, balanceUnit)) return null
+            if (m.isAmountField) {
+                val rials = rial(m)
+                if (fieldRials != null && fieldRials != rials) return null
+                if (m.sign != null && fieldSign != null && m.sign != fieldSign) return null
+                fieldRials = rials
+                fieldSign = m.sign ?: fieldSign
+            }
+        }
 
         var own: AccountRef? = null
         var counterparty: AccountRef? = null
@@ -339,7 +357,8 @@ public object BankSms {
                 continue
             }
             val value = digits.replace(",", "").replace(".", "").toLongOrNull() ?: return null
-            found += Money(start, value, sign, unit, role)
+            val isAmountField = role == "amount" && Patterns.AMOUNT_FIELD.containsMatchIn(before)
+            found += Money(start, value, sign, unit, role, isAmountField)
         }
         return found
     }

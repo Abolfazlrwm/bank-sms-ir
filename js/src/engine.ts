@@ -4,6 +4,7 @@ import {
   ACCOUNT_HEADERS,
   ACCOUNT_LABELED,
   ACCOUNT_REF,
+  AMOUNT_FIELD,
   BALANCE_LABEL,
   CHANNELS,
   DATE_PATTERNS,
@@ -61,6 +62,7 @@ interface Money {
   sign: string | undefined;
   unit: Unit;
   role: "amount" | "balance" | "fee";
+  isAmountField: boolean;
 }
 
 const blank = (chars: string[], start: number, end: number): void => {
@@ -238,7 +240,8 @@ function extractMoney(masked: string): Money[] | null {
       if (marked || role !== "amount" || /^ *$/.test(before)) return null;
       continue;
     }
-    found.push({ start, value: Number(digits.replace(/[.,]/g, "")), sign, unit, role });
+    const isAmountField = role === "amount" && AMOUNT_FIELD.test(before);
+    found.push({ start, value: Number(digits.replace(/[.,]/g, "")), sign, unit, role, isAmountField });
   }
   return found;
 }
@@ -341,7 +344,18 @@ export function parse(text: string, options: ParseOptions = {}): ParsedSms | nul
   }
 
   const balanceUnit = amount?.unit ?? "none";
-  if (money.some((m) => m.value > Math.floor(Number.MAX_SAFE_INTEGER / rialFactor(m, balanceUnit)))) return null;
+  let fieldRials: number | undefined;
+  let fieldSign: string | undefined;
+  for (const m of money) {
+    if (m.value > Math.floor(Number.MAX_SAFE_INTEGER / rialFactor(m, balanceUnit))) return null;
+    if (m.isAmountField) {
+      const rials = rial(m);
+      if (fieldRials !== undefined && fieldRials !== rials) return null;
+      if (m.sign !== undefined && fieldSign !== undefined && m.sign !== fieldSign) return null;
+      fieldRials = rials;
+      fieldSign = m.sign ?? fieldSign;
+    }
+  }
 
   let own: AccountRef | null = null;
   let counterparty: AccountRef | null = null;
