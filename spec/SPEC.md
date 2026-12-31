@@ -64,7 +64,13 @@ They describe what the SMS says, not who actually processed a payment. Fixtures 
 7. **Direction** — sign on the amount wins (`-30,000,000`, `4,100,000-`, `+`); else direction words (`واریز نشست دریافت سود بازپرداخت …` vs `برداشت پرید خرید پرداخت کارمزد خودپرداز`); if both, the nearest one before the amount; if none, `از حساب` (out) / `به حساب` (in).
 8. **Accounts** — a reference preceded by `از` on a deposit, or `به` on a withdrawal, is the counterparty; everything else is the own account.
    In a Keshavarzi card reference such as `کارت1108*`, keep `1108*` in `number` and use `1108` for `last4`.
-9. **Toman** amounts are multiplied by 10.
+9. **Units** — multiply toman by 10. A balance without a unit inherits the transaction unit.
+   Other unmarked figures default to rials.
+10. **Integer range** — reject the entire message if the absolute value of any amount, balance or fee
+    exceeds `9,007,199,254,740,991` rials (`Number.MAX_SAFE_INTEGER` in JavaScript). This allows up to
+    `900,719,925,474,099` whole toman. Check the magnitude before multiplying; leading zeroes do not count.
+    Do not drop an oversized figure or return a balance notice instead. Account references, equivalent
+    amounts and debt balances excluded in steps 4–6 are not subject to this limit.
 
 **Tejarat card transfers.** If step 7 gives no direction and the bank resolves to `TEJARAT`,
 look for three consecutive lines: `کارت:` with the card number, `نوع تراکنش:` and `مبلغ:`
