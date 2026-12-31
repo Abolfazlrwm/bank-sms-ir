@@ -101,6 +101,9 @@ jobs:
       - run: npm --prefix js ci && npm --prefix js run build
       - run: python tools/parity.py --kotlin
       - run: python -m tools.check_boundaries --kotlin --report-limits
+      - name: Compare JVM results with the previous release
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.head_ref, 'release/')
+        run: python -m tools.compare_jvm_release --fetch-baseline
 
   demo:
     name: Demo build
