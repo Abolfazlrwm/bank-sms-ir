@@ -2,14 +2,14 @@
 
 ## Threat model
 
-Bank SMS are trivially spoofable in *content*: anyone can text a message that looks like a deposit.
-`bank-sms-ir` therefore:
+The application supplies both the SMS text and the sender ID. On a parsed result,
+`senderVerified: true` means that ID matched the local bank registry. Lettered sender
+IDs are not reduced to phone numbers. Strict mode rejects an unknown, nonblank ID;
+it does not require an ID or authenticate the message. See the [input rules](spec/SPEC.md#1-inputs).
 
-- returns `senderVerified: true` **only** when the sender ID matches an observed bank sender;
-- in strict mode (default) returns `null` for unknown senders;
-- never reduces lettered headers to digits (prevents `Tel100031` impersonating `100031`).
-
-Applications must only update balances from results with `senderVerified: true`.
+Before crediting an account or marking an order paid, confirm the transaction against
+an independent bank or payment-provider record. A parsed SMS is not proof of payment,
+even when the sender ID matches.
 
 ## Privacy
 

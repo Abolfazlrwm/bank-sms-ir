@@ -377,8 +377,9 @@ function conflictingBalances(
 /**
  * Parse one Iranian bank SMS.
  *
- * Returns `null` for anything that is not a completed transaction or balance notice
- * (OTP codes, adverts, pending transfers) and, in strict mode, for unknown senders.
+ * Returns `null` when no transaction or balance notice is recognized, or when strict
+ * mode rejects an unknown, nonblank sender ID. A bank identified from the body alone
+ * leaves `senderVerified` false.
  * An amount, balance or fee outside the safe integer range in rials rejects the whole message.
  */
 export function parse(text: string, options: ParseOptions = {}): ParsedSms | null {

@@ -41,7 +41,8 @@ python -m bank_sms_ir parse --sender "0999 992 0000" "مانده حساب شما
 ```
 
 The result has `"balance": 9000000`. Both `amount` and `direction` are `null`.
-Run `bank-sms-ir banks --json` to list bank IDs and names.
+`bank-sms-ir banks --json` lists bank IDs and names. In that listing, `senderVerified`
+means the bank has at least one registered sender ID. The command does not check a message.
 
 For private messages, use standard input to keep the text out of your shell history.
 In Bash, redirect a UTF-8 file containing one message:

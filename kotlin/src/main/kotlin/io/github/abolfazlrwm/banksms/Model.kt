@@ -53,7 +53,10 @@ public data class ParsedSms(
     val kind: Kind,
     val bank: String?,
     val bankName: String?,
-    /** True only when the sender matched a known bank sender. Only trust money when true. */
+    /**
+     * Whether the supplied sender ID matched the bank registry.
+     * The match is not proof of message origin or payment.
+     */
     val senderVerified: Boolean,
     val direction: Direction?,
     /** Rial. */
