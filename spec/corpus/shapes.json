@@ -1093,6 +1093,277 @@
         "counterparty": null,
         "date": null
       }
+    },
+    {
+      "id": "shape-balance-field-conflict",
+      "sender": "0999 992 0000",
+      "body": [
+        "واریز مبلغ:120,000 ریال",
+        "مانده:900,000 ریال",
+        "مانده:700,000 ریال"
+      ],
+      "source": "variation",
+      "note": "Two current balances in one deposit cannot both be correct.",
+      "expect": null
+    },
+    {
+      "id": "shape-balance-field-zero",
+      "sender": "0999 992 0000",
+      "body": [
+        "موجودی: ۰ ریال",
+        "مانده حساب شما: ۱ ریال"
+      ],
+      "source": "variation",
+      "note": "Zero is a reported balance, not a missing first value.",
+      "expect": null
+    },
+    {
+      "id": "shape-balance-field-same-reference",
+      "sender": "0999 992 0000",
+      "body": [
+        "مانده حساب 11006789: 900,000 ریال",
+        "مانده حساب 22006789: 700,000 ریال",
+        "موجودی سپرده 11006789: 800,000 ریال"
+      ],
+      "source": "variation",
+      "note": "The third balance refers to the first account. The intervening account shares only its suffix.",
+      "expect": null
+    },
+    {
+      "id": "shape-balance-field-own-account",
+      "sender": "0999 992 0000",
+      "body": [
+        "برداشت از حساب 11006789 مبلغ:12,000 تومان",
+        "مانده:90,000",
+        "موجودی حساب 11006789: 89,999 تومان"
+      ],
+      "source": "variation",
+      "note": "The plain balance and the named balance belong to the only identified own account.",
+      "expect": null
+    },
+    {
+      "id": "shape-balance-field-sign",
+      "sender": "0999 992 0000",
+      "body": [
+        "واریز مبلغ:12,000 تومان",
+        "مانده:90,000-",
+        "موجودی:900,000 ریال"
+      ],
+      "source": "variation",
+      "note": "A debit balance and a positive balance are unequal even at the same magnitude.",
+      "expect": null
+    },
+    {
+      "id": "shape-balance-field-units",
+      "sender": "0999 992 0000",
+      "body": [
+        "برداشت مبلغ:12,000 تومان",
+        "مانده:90,000",
+        "موجودی:90,000 ریال"
+      ],
+      "source": "variation",
+      "note": "The unmarked balance inherits toman; the second figure is explicitly in rials.",
+      "expect": null
+    },
+    {
+      "id": "shape-balance-field-equal-units",
+      "sender": "0999 992 0000",
+      "body": [
+        "واریز مبلغ:12,000 تومان",
+        "مانده:90,000-",
+        "موجودی حساب شما: -۹۰۰٬۰۰۰ ریال"
+      ],
+      "source": "variation",
+      "note": "The two negative balances agree after inheriting the transaction unit.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SAMAN",
+        "senderVerified": true,
+        "direction": "in",
+        "amount": 120000,
+        "balance": -900000,
+        "fee": null,
+        "unit": "toman",
+        "channel": "unknown",
+        "account": null,
+        "counterparty": null,
+        "date": null
+      }
+    },
+    {
+      "id": "shape-balance-field-other-account",
+      "sender": "0999 992 0000",
+      "body": [
+        "مانده حساب 11006789: 900,000 ریال",
+        "موجودی سپرده 22006789: 700,000 ریال"
+      ],
+      "source": "variation",
+      "note": "Different printed account references must not match on their last four digits.",
+      "expect": {
+        "kind": "balance",
+        "bank": "SAMAN",
+        "senderVerified": true,
+        "direction": null,
+        "amount": null,
+        "balance": 900000,
+        "fee": null,
+        "unit": "rial",
+        "channel": "unknown",
+        "account": "account:6789",
+        "counterparty": null,
+        "date": null
+      }
+    },
+    {
+      "id": "shape-balance-field-other-kind",
+      "sender": "0999 992 0000",
+      "body": [
+        "مانده حساب 11006789:900,000 ریال",
+        "مانده کارت 11006789:700,000 ریال"
+      ],
+      "source": "variation",
+      "note": "A card reference and an account reference are not interchangeable.",
+      "expect": {
+        "kind": "balance",
+        "bank": "SAMAN",
+        "senderVerified": true,
+        "direction": null,
+        "amount": null,
+        "balance": 900000,
+        "fee": null,
+        "unit": "rial",
+        "channel": "unknown",
+        "account": "account:6789",
+        "counterparty": null,
+        "date": null
+      }
+    },
+    {
+      "id": "shape-balance-field-masked",
+      "sender": "0999 992 0000",
+      "body": [
+        "مانده کارت ****6789: 900,000 ریال",
+        "مانده کارت ****6789: 700,000 ریال"
+      ],
+      "source": "variation",
+      "note": "Two masked card endings cannot establish that the balances refer to the same card.",
+      "expect": {
+        "kind": "balance",
+        "bank": "SAMAN",
+        "senderVerified": true,
+        "direction": null,
+        "amount": null,
+        "balance": 900000,
+        "fee": null,
+        "unit": "rial",
+        "channel": "unknown",
+        "account": "card:6789",
+        "counterparty": null,
+        "date": null
+      }
+    },
+    {
+      "id": "shape-balance-field-other-balances",
+      "sender": "0999 992 0000",
+      "body": [
+        "واریز مبلغ:120,000 ریال",
+        "مانده:900,000 ریال",
+        "مانده بدهی:700,000 ریال",
+        "موجودی کیف پول:400,000 ریال"
+      ],
+      "source": "variation",
+      "note": "A debt and a wallet balance are not the current bank account balance.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SAMAN",
+        "senderVerified": true,
+        "direction": "in",
+        "amount": 120000,
+        "balance": 900000,
+        "fee": null,
+        "unit": "rial",
+        "channel": "unknown",
+        "account": null,
+        "counterparty": null,
+        "date": null
+      }
+    },
+    {
+      "id": "shape-balance-field-qualified",
+      "sender": "0999 992 0000",
+      "body": [
+        "واریز مبلغ:120,000 ریال",
+        "مانده:900,000 ریال",
+        "مانده قبلی:700,000 ریال",
+        "موجودی قابل برداشت:400,000 ریال"
+      ],
+      "source": "variation",
+      "note": "Historical and available balances are not duplicates of the unqualified balance.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SAMAN",
+        "senderVerified": true,
+        "direction": "in",
+        "amount": 120000,
+        "balance": 900000,
+        "fee": null,
+        "unit": "rial",
+        "channel": "unknown",
+        "account": null,
+        "counterparty": null,
+        "date": null
+      }
+    },
+    {
+      "id": "shape-balance-field-counterparty",
+      "sender": "0999 992 0000",
+      "body": [
+        "واریز از حساب 11006789 مبلغ:12,000 تومان",
+        "مانده:90,000",
+        "موجودی حساب 11006789: 89,999 تومان"
+      ],
+      "source": "variation",
+      "note": "Do not assign an unqualified balance to a transfer counterparty.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SAMAN",
+        "senderVerified": true,
+        "direction": "in",
+        "amount": 120000,
+        "balance": 900000,
+        "fee": null,
+        "unit": "toman",
+        "channel": "unknown",
+        "account": "account:6789",
+        "counterparty": "account:6789",
+        "date": null
+      }
+    },
+    {
+      "id": "shape-balance-field-unbound",
+      "sender": "0999 992 0000",
+      "body": [
+        "حساب:11006789",
+        "مانده:900,000 ریال",
+        "حساب:22006789",
+        "مانده:700,000 ریال"
+      ],
+      "source": "variation",
+      "note": "Do not compare unqualified balances across different account headings.",
+      "expect": {
+        "kind": "balance",
+        "bank": "SAMAN",
+        "senderVerified": true,
+        "direction": null,
+        "amount": null,
+        "balance": 900000,
+        "fee": null,
+        "unit": "rial",
+        "channel": "unknown",
+        "account": "account:6789",
+        "counterparty": null,
+        "date": null
+      }
     }
   ]
 }

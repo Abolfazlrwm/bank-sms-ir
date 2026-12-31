@@ -45,6 +45,11 @@ internal object Patterns {
     val MONEY_LABEL = Regex("(?:مبلغ|مانده|موجودی|برداشت|واریز|سود|پایا|ساتنا|انتقال|خرید|کارمزد)[ :]*$")
     val EQUIVALENT = Regex("(?:معادل|برابر)[^0-9\n]{0,6}$")
     val BALANCE_LABEL = Regex("(?:مانده|موجودی)(?![$LETTER])([^0-9\n]{0,40})$")
+    val CURRENT_BALANCE_FIELD = Regex(
+        """(?:^|[\n؛;،|,.]|[0-9+-][ ]|(?<![${LETTER}])(?:ریال|تومان)[ ])[ ]*""" +
+            """(?:مانده|موجودی)(?:[ ]*(حساب|سپرده|کارت))?(?:[ ]+شما)?[ :：]*(?:([0-9*][0-9*.-]*)[ :：]*)?\z""",
+    )
+    val BALANCE_OWNER_HEADING = Regex("""(?:^|\n)[ ]*(حساب|سپرده|کارت)(?![${LETTER}])[ :：]*([^\n]*)""")
     val NOT_ACCOUNT_BALANCE = Regex("کیف|بدهی|وام|تسهیلات|قسط|اعتبار")
     val FEE_LABEL = Regex("کارمزد[^0-9\n]{0,12}$")
 
