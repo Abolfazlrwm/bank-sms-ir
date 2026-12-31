@@ -26,7 +26,7 @@ A sender match is not proof of payment. Anyone can send an SMS whose body *looks
   "direction": "in" | "out" | null,     // null only for kind = "balance"
   "amount": 250000000 | null,           // Rial, always
   "balance": 86410552 | null,           // Rial; negative when the figure has a minus sign (overdrawn); null when absent, masked (*****) or debt (مانده بدهی)
-  "fee": 5000 | null,                   // Rial, only when stated separately from the amount
+  "fee": 5000 | null,                   // Rial, a separately stated fee or printed fee total; null when no single fee is known
   "unit": "rial" | "toman" | "none",    // unit printed next to the amount ("none" ⇒ Rial assumed)
   "channel": "fee" | "refund" | "interest" | "atm" | "pos" | "satna" | "paya" | "card_to_card" | "transfer" | "unknown",
   "account":      { "kind": "account" | "card", "number": "841-800-2203117-1", "last4": "1171" } | null,
@@ -96,6 +96,22 @@ They describe what the SMS says, not who actually processed a payment. Fixtures 
     them to a counterparty or choose between multiple references. An unresolved account heading
     between plain fields also prevents a match. Historical, available, loan and wallet balances
     are not competing current balances. If no conflict is established, keep the original selection.
+13. **Repeated fees** — compare fee fields by their printed service label and value in rials.
+    Ignore extra spacing in a service name, not differences in its wording. Different values or
+    opposite explicit signs for the same fee reject the SMS, even if a total is present. An
+    unsigned repeat is not a contradiction. A fee without a unit is in rials. A fee limit
+    (`سقف کارمزد`) or an equivalent (`معادل کارمزد`) does not state a charge.
+
+    With a separate transaction amount, equal repeats give one `fee`. Different service labels
+    are not interchangeable, even when their prices match. For multiple services, leave `fee`
+    null unless the SMS states a total such as `جمع کارمزد`, `مجموع کارمزدها` or `کارمزد کل`.
+    A subtotal for one service is not a grand total. Read the total as printed, not as a sum.
+
+    In a fee-only notice, the single charge or printed total supplies `amount`, never a second
+    `fee`. Prefer an explicitly signed copy when agreeing repeats supply the direction. Without
+    a unique charge or total, reject the notice rather than return a balance or invent a debit.
+    If the selected charge appears in both rials and toman, a nonzero unmarked balance has no
+    unambiguous unit and also rejects the fee-only notice.
 
 **Tejarat card transfers.** If step 7 gives no direction and the bank resolves to `TEJARAT`,
 look for three consecutive lines: `کارت:` with the card number, `نوع تراکنش:` and `مبلغ:`

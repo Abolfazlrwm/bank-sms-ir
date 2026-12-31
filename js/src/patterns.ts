@@ -51,6 +51,12 @@ export const BALANCE_OWNER_HEADING = new RegExp(String.raw`(?:^|\n)[ ]*(حساب
 export const NOT_ACCOUNT_BALANCE = /کیف|بدهی|وام|تسهیلات|قسط|اعتبار/;
 export const FEE_LABEL = /کارمزد[^0-9\n]{0,12}$/;
 
+export const FEE_FIELD = new RegExp(
+  String.raw`(?:^|[؛;،|,.(]|(?<![${LETTER}])(?:ریال|تومان|برداشت|پرداخت)[ ])[ ]*` +
+    String.raw`(?:(معادل|برابر(?:[ ]+با)?|سقف|حداقل|حداکثر)[ ]+)?(?:(مبلغ|(?:جمع|مجموع)(?:[ ]+کل)?|کل)[ ]+)?کارمزد(?:[ ]?ها)?` +
+    String.raw`(?:[ ]+([${LETTER}][${LETTER} ]*))?$`,
+);
+
 export const DIRECTION_WORDS =
   /بازپرداخت|واریز|نشست|دریافت|سود|عودت|برگشت|ابطال|برداشت|پرید|خرید|پرداخت|کارمزد|خودپرداز/g;
 export const AMOUNT_FIELD = new RegExp(

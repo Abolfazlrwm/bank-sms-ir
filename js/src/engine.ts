@@ -12,6 +12,7 @@ import {
   DATE_PATTERNS,
   DIRECTION_WORDS,
   EQUIVALENT,
+  FEE_FIELD,
   FEE_LABEL,
   GROUPED_MONEY,
   INCOMING,
@@ -57,6 +58,7 @@ function posFields(body: string) {
 }
 
 const BLANK = "\u0000";
+const FEE_TOTAL = "جمع کارمزد";
 
 interface Money {
   start: number;
@@ -65,6 +67,7 @@ interface Money {
   unit: Unit;
   role: "amount" | "balance" | "fee";
   isAmountField: boolean;
+  feeLabel: string | null;
 }
 
 const blank = (chars: string[], start: number, end: number): void => {
@@ -213,6 +216,13 @@ function extractAccounts(text: string, chars: string[], bank: Bank | null): Arra
   return accounts.map(([, ref, prep]) => [ref, prep]);
 }
 
+function feeLabel(field: RegExpExecArray): string {
+  const service = (field[3] ?? "").replace(/ +/g, " ").trim();
+  const total = (field[2] !== undefined && field[2] !== "مبلغ") || service === "کل";
+  const label = total ? FEE_TOTAL : "کارمزد";
+  return !service || service === "مبلغ" || service === "کل" ? label : `${label} ${service}`;
+}
+
 function extractMoney(masked: string): Money[] | null {
   const found: Money[] = [];
   let previousEnd = 0;
@@ -220,22 +230,27 @@ function extractMoney(masked: string): Money[] | null {
     const start = match.index;
     const end = start + match[0].length;
     const lineStart = masked.lastIndexOf("\n", start - 1) + 1;
-    const before = clean(masked.slice(Math.max(lineStart, previousEnd), start));
+    const segment = masked.slice(Math.max(lineStart, previousEnd), start);
+    const before = clean(segment);
+    const feeField = segment.includes("کارمزد")
+      ? FEE_FIELD.exec(segment.replace(/\u200c/g, " ").replace(/[ :：]+$/, ""))
+      : null;
     const sign = match[1] ?? match[3];
     const digits = match[2] as string;
     const unitMatch = UNIT_AFTER.exec(masked.slice(end));
     const unit: Unit = unitMatch ? (unitMatch[1] === "ریال" ? "rial" : "toman") : "none";
     const grouped = digits.includes(",") || digits.includes(".");
-    const marked = unitMatch !== null || sign !== undefined || MONEY_LABEL.test(before);
+    const labeledFee = feeField !== null && /[:：] *$/.test(before);
+    const marked = unitMatch !== null || sign !== undefined || MONEY_LABEL.test(before) || labeledFee;
     if (!(grouped || marked)) continue;
     previousEnd = end;
-    if (EQUIVALENT.test(before)) continue;
+    if (EQUIVALENT.test(before) || feeField?.[1] !== undefined) continue;
     let role: Money["role"] = "amount";
     const balanceLabel = BALANCE_LABEL.exec(before);
     if (balanceLabel) {
       if (NOT_ACCOUNT_BALANCE.test(balanceLabel[1] ?? "")) continue;
       role = "balance";
-    } else if (FEE_LABEL.test(before)) {
+    } else if (feeField !== null || FEE_LABEL.test(before)) {
       role = "fee";
     }
     if (grouped && !GROUPED_MONEY.test(digits)) {
@@ -243,7 +258,8 @@ function extractMoney(masked: string): Money[] | null {
       continue;
     }
     const isAmountField = role === "amount" && AMOUNT_FIELD.test(before);
-    found.push({ start, value: Number(digits.replace(/[.,]/g, "")), sign, unit, role, isAmountField });
+    const label = role === "fee" && feeField !== null ? feeLabel(feeField) : null;
+    found.push({ start, value: Number(digits.replace(/[.,]/g, "")), sign, unit, role, isAmountField, feeLabel: label });
   }
   return found;
 }
@@ -274,7 +290,7 @@ function channelOf(text: string): Channel {
   return "unknown";
 }
 
-function rialFactor(money: Money, balanceUnit: Unit): number {
+function rialFactor(money: Money, balanceUnit: Unit = "none"): number {
   const unit = money.role === "balance" && money.unit === "none" ? balanceUnit : money.unit;
   return unit === "toman" ? 10 : 1;
 }
@@ -282,6 +298,27 @@ function rialFactor(money: Money, balanceUnit: Unit): number {
 function rial(money: Money, balanceUnit: Unit = "none"): number {
   const value = money.value * rialFactor(money, balanceUnit);
   return money.role === "balance" && money.sign === "-" ? -value : value;
+}
+
+function distinctFees(fees: Money[]): Money[] | null {
+  if (fees.length < 2) return fees;
+
+  const byLabel = new Map<string, Money>();
+  const unlabeled: Money[] = [];
+  for (const fee of fees) {
+    if (fee.feeLabel === null) {
+      unlabeled.push(fee);
+      continue;
+    }
+    const previous = byLabel.get(fee.feeLabel);
+    if (previous) {
+      if (rial(previous) !== rial(fee) || (previous.sign && fee.sign && previous.sign !== fee.sign)) return null;
+      if (previous.sign || !fee.sign) continue;
+    }
+    byLabel.set(fee.feeLabel, fee);
+  }
+  const total = byLabel.get(FEE_TOTAL);
+  return total ? [total] : [...byLabel.values(), ...unlabeled];
 }
 
 function conflictingBalances(
@@ -371,15 +408,36 @@ export function parse(text: string, options: ParseOptions = {}): ParsedSms | nul
   const money = extractMoney(chars.join(""));
   if (money === null) return null;
 
-  let amounts = money.filter((m) => m.role === "amount");
-  let fees = money.filter((m) => m.role === "fee");
-  const balances = money.filter((m) => m.role === "balance");
-  if (amounts.length === 0 && fees.length > 0) {
-    amounts = fees.slice(0, 1);
-    fees = fees.slice(1);
+  let fieldRials: number | undefined;
+  let fieldSign: string | undefined;
+  for (const m of money) {
+    if (m.role === "balance") continue;
+    if (m.value > Math.floor(Number.MAX_SAFE_INTEGER / rialFactor(m))) return null;
+    if (m.isAmountField) {
+      const rials = rial(m);
+      if (fieldRials !== undefined && fieldRials !== rials) return null;
+      if (m.sign !== undefined && fieldSign !== undefined && m.sign !== fieldSign) return null;
+      fieldRials = rials;
+      fieldSign = m.sign ?? fieldSign;
+    }
   }
 
-  let amount: Money | null = amounts[0] ?? null;
+  const statedFees = money.filter((m) => m.role === "fee");
+  const balances = money.filter((m) => m.role === "balance");
+  const fees = distinctFees(statedFees);
+  if (fees === null) return null;
+  let fee = fees.length === 1 ? fees[0]! : null;
+  let amount = money.find((m) => m.role === "amount") ?? null;
+  if (amount === null && statedFees.length > 0) {
+    if (fee === null) return null;
+    const chosen = fee;
+    if (balances.some((b) => b.unit === "none" && b.value !== 0)) {
+      const factor = rialFactor(chosen);
+      if (statedFees.some((m) => m.feeLabel === chosen.feeLabel && rialFactor(m) !== factor)) return null;
+    }
+    amount = chosen;
+    fee = null;
+  }
   let direction = amount ? directionOf(normalized, amount, bank) : null;
   const balanceMoney = balances[0] ?? null;
 
@@ -392,25 +450,14 @@ export function parse(text: string, options: ParseOptions = {}): ParsedSms | nul
     kind = "balance";
     amount = null;
     direction = null;
-    fees = [];
+    fee = null;
     unit = balanceMoney.unit;
   } else {
     return null;
   }
 
   const balanceUnit = amount?.unit ?? "none";
-  let fieldRials: number | undefined;
-  let fieldSign: string | undefined;
-  for (const m of money) {
-    if (m.value > Math.floor(Number.MAX_SAFE_INTEGER / rialFactor(m, balanceUnit))) return null;
-    if (m.isAmountField) {
-      const rials = rial(m);
-      if (fieldRials !== undefined && fieldRials !== rials) return null;
-      if (m.sign !== undefined && fieldSign !== undefined && m.sign !== fieldSign) return null;
-      fieldRials = rials;
-      fieldSign = m.sign ?? fieldSign;
-    }
-  }
+  if (balances.some((m) => m.value > Math.floor(Number.MAX_SAFE_INTEGER / rialFactor(m, balanceUnit)))) return null;
 
   let own: AccountRef | null = null;
   let counterparty: AccountRef | null = null;
@@ -430,7 +477,7 @@ export function parse(text: string, options: ParseOptions = {}): ParsedSms | nul
     direction,
     amount: amount ? rial(amount) : null,
     balance: balanceMoney ? rial(balanceMoney, balanceUnit) : null,
-    fee: fees[0] ? rial(fees[0]) : null,
+    fee: fee ? rial(fee) : null,
     unit,
     channel: kind === "transaction" ? channelOf(normalized) : "unknown",
     account: own,

@@ -30,6 +30,9 @@ private fun posFields(body: String): Triple<String, String?, String?> {
 private const val BLANK = '\u0000'
 private const val MAX_RIAL = 9_007_199_254_740_991L
 
+private const val FEE_TOTAL = "جمع کارمزد"
+private val FEE_SPACING = Regex(" +")
+
 private class Money(
     val start: Int,
     val value: Long,
@@ -37,6 +40,7 @@ private class Money(
     val unit: PrintedUnit,
     val role: String,
     val isAmountField: Boolean,
+    val feeLabel: String?,
 )
 
 private class DateParts(
@@ -85,15 +89,34 @@ public object BankSms {
         val accounts = extractAccounts(normalized, chars, bank)
         val money = extractMoney(String(chars)) ?: return null
 
-        var amounts = money.filter { it.role == "amount" }
-        var fees = money.filter { it.role == "fee" }
-        val balances = money.filter { it.role == "balance" }
-        if (amounts.isEmpty() && fees.isNotEmpty()) {
-            amounts = fees.take(1)
-            fees = fees.drop(1)
+        var fieldRials: Long? = null
+        var fieldSign: String? = null
+        for (m in money) {
+            if (m.role == "balance") continue
+            if (m.value > MAX_RIAL / rialFactor(m)) return null
+            if (m.isAmountField) {
+                val rials = rial(m)
+                if (fieldRials != null && fieldRials != rials) return null
+                if (m.sign != null && fieldSign != null && m.sign != fieldSign) return null
+                fieldRials = rials
+                fieldSign = m.sign ?: fieldSign
+            }
         }
 
-        var amount: Money? = amounts.firstOrNull()
+        val statedFees = money.filter { it.role == "fee" }
+        val balances = money.filter { it.role == "balance" }
+        val fees = distinctFees(statedFees) ?: return null
+        var fee = fees.singleOrNull()
+        var amount = money.firstOrNull { it.role == "amount" }
+        if (amount == null && statedFees.isNotEmpty()) {
+            val chosen = fee ?: return null
+            if (balances.any { it.unit == PrintedUnit.NONE && it.value != 0L }) {
+                val factor = rialFactor(chosen)
+                if (statedFees.any { it.feeLabel == chosen.feeLabel && rialFactor(it) != factor }) return null
+            }
+            amount = chosen
+            fee = null
+        }
         var direction: Direction? = amount?.let { directionOf(normalized, it, bank) }
         val balanceMoney = balances.firstOrNull()
 
@@ -106,25 +129,14 @@ public object BankSms {
             kind = Kind.BALANCE
             amount = null
             direction = null
-            fees = emptyList()
+            fee = null
             unit = balanceMoney.unit
         } else {
             return null
         }
 
         val balanceUnit = amount?.unit ?: PrintedUnit.NONE
-        var fieldRials: Long? = null
-        var fieldSign: String? = null
-        for (m in money) {
-            if (m.value > MAX_RIAL / rialFactor(m, balanceUnit)) return null
-            if (m.isAmountField) {
-                val rials = rial(m)
-                if (fieldRials != null && fieldRials != rials) return null
-                if (m.sign != null && fieldSign != null && m.sign != fieldSign) return null
-                fieldRials = rials
-                fieldSign = m.sign ?: fieldSign
-            }
-        }
+        if (balances.any { it.value > MAX_RIAL / rialFactor(it, balanceUnit) }) return null
 
         var own: AccountRef? = null
         var counterparty: AccountRef? = null
@@ -148,7 +160,7 @@ public object BankSms {
             direction = direction,
             amount = amount?.let { rial(it) },
             balance = balanceMoney?.let { rial(it, balanceUnit) },
-            fee = fees.firstOrNull()?.let { rial(it) },
+            fee = fee?.let { rial(it) },
             unit = unit,
             channel = if (kind == Kind.TRANSACTION) channelOf(normalized) else Channel.UNKNOWN,
             account = own,
@@ -325,6 +337,14 @@ public object BankSms {
         return accounts.sortedBy { it.first }.map { it.second to it.third }
     }
 
+    private fun feeLabel(field: MatchResult): String {
+        val service = field.groupValues[3].replace(FEE_SPACING, " ").trim(' ')
+        val prefix = field.groupValues[2]
+        val total = (prefix.isNotEmpty() && prefix != "مبلغ") || service == "کل"
+        val label = if (total) FEE_TOTAL else "کارمزد"
+        return if (service.isEmpty() || service == "مبلغ" || service == "کل") label else "$label $service"
+    }
+
     private fun extractMoney(masked: String): List<Money>? {
         val found = mutableListOf<Money>()
         var previousEnd = 0
@@ -332,7 +352,11 @@ public object BankSms {
             val start = match.range.first
             val end = match.range.last + 1
             val lineStart = masked.lastIndexOf('\n', start - 1) + 1
-            val before = clean(masked.substring(max(lineStart, previousEnd), start))
+            val segment = masked.substring(max(lineStart, previousEnd), start)
+            val before = clean(segment)
+            val feeField = if ("کارمزد" in segment) {
+                Patterns.FEE_FIELD.find(segment.replace('\u200c', ' ').trimEnd(' ', ':', '：'))
+            } else null
             val sign = match.groups[1]?.value ?: match.groups[3]?.value
             val digits = match.groupValues[2]
             val unitMatch = Patterns.UNIT_AFTER.find(masked.substring(end))
@@ -342,16 +366,17 @@ public object BankSms {
                 else -> PrintedUnit.NONE
             }
             val grouped = ',' in digits || '.' in digits
-            val marked = unitMatch != null || sign != null || Patterns.MONEY_LABEL.containsMatchIn(before)
+            val labeledFee = feeField != null && before.trimEnd(' ').lastOrNull().let { it == ':' || it == '：' }
+            val marked = unitMatch != null || sign != null || Patterns.MONEY_LABEL.containsMatchIn(before) || labeledFee
             if (!(grouped || marked)) continue
             previousEnd = end
-            if (Patterns.EQUIVALENT.containsMatchIn(before)) continue
+            if (Patterns.EQUIVALENT.containsMatchIn(before) || feeField?.groups?.get(1) != null) continue
             var role = "amount"
             val balanceLabel = Patterns.BALANCE_LABEL.find(before)
             if (balanceLabel != null) {
                 if (Patterns.NOT_ACCOUNT_BALANCE.containsMatchIn(balanceLabel.groupValues[1])) continue
                 role = "balance"
-            } else if (Patterns.FEE_LABEL.containsMatchIn(before)) {
+            } else if (feeField != null || Patterns.FEE_LABEL.containsMatchIn(before)) {
                 role = "fee"
             }
             if (grouped && !Patterns.GROUPED_MONEY.matches(digits)) {
@@ -360,7 +385,8 @@ public object BankSms {
             }
             val value = digits.replace(",", "").replace(".", "").toLongOrNull() ?: return null
             val isAmountField = role == "amount" && Patterns.AMOUNT_FIELD.containsMatchIn(before)
-            found += Money(start, value, sign, unit, role, isAmountField)
+            val label = if (role == "fee" && feeField != null) feeLabel(feeField) else null
+            found += Money(start, value, sign, unit, role, isAmountField, label)
         }
         return found
     }
@@ -388,6 +414,28 @@ public object BankSms {
 
     private fun channelOf(text: String): Channel =
         Patterns.CHANNELS.firstOrNull { it.second.containsMatchIn(text) }?.first ?: Channel.UNKNOWN
+
+    private fun distinctFees(fees: List<Money>): List<Money>? {
+        if (fees.size < 2) return fees
+
+        val byLabel = mutableMapOf<String, Money>()
+        val unlabeled = mutableListOf<Money>()
+        for (fee in fees) {
+            val label = fee.feeLabel
+            if (label == null) {
+                unlabeled += fee
+                continue
+            }
+            val previous = byLabel[label]
+            if (previous != null) {
+                if (rial(previous) != rial(fee) || (previous.sign != null && fee.sign != null && previous.sign != fee.sign)) return null
+                if (previous.sign != null || fee.sign == null) continue
+            }
+            byLabel[label] = fee
+        }
+        val total = byLabel[FEE_TOTAL]
+        return if (total != null) listOf(total) else byLabel.values + unlabeled
+    }
 
     private fun conflictingBalances(
         text: String,
@@ -438,7 +486,7 @@ public object BankSms {
         return false
     }
 
-    private fun rialFactor(money: Money, balanceUnit: PrintedUnit): Long {
+    private fun rialFactor(money: Money, balanceUnit: PrintedUnit = PrintedUnit.NONE): Long {
         val unit = if (money.role == "balance" && money.unit == PrintedUnit.NONE) balanceUnit else money.unit
         return if (unit == PrintedUnit.TOMAN) 10L else 1L
     }

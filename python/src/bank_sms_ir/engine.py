@@ -73,6 +73,13 @@ BALANCE_OWNER_HEADING = re.compile(rf"(?:^|\n)[ ]*(حساب|سپرده|کارت)
 NOT_ACCOUNT_BALANCE = re.compile("کیف|بدهی|وام|تسهیلات|قسط|اعتبار")
 FEE_LABEL = re.compile("کارمزد[^0-9\n]{0,12}$")
 
+FEE_FIELD = re.compile(
+    rf"(?:^|[؛;،|,.(]|(?<![{LETTER}])(?:ریال|تومان|برداشت|پرداخت)[ ])[ ]*"
+    r"(?:(معادل|برابر(?:[ ]+با)?|سقف|حداقل|حداکثر)[ ]+)?(?:(مبلغ|(?:جمع|مجموع)(?:[ ]+کل)?|کل)[ ]+)?کارمزد(?:[ ]?ها)?"
+    rf"(?:[ ]+([{LETTER}][{LETTER} ]*))?\Z"
+)
+_FEE_TOTAL = "جمع کارمزد"
+
 DIRECTION_WORDS = re.compile("بازپرداخت|واریز|نشست|دریافت|سود|عودت|برگشت|ابطال|برداشت|پرید|خرید|پرداخت|کارمزد|خودپرداز")
 AMOUNT_FIELD = re.compile(
     f"(?:^|[؛;،|,.]|(?<![{LETTER}\u200c])(?:{DIRECTION_WORDS.pattern}|انتقال|به|ریال|تومان) )[ ]*مبلغ[ ]*[:：]?[ ]*$"
@@ -224,6 +231,7 @@ class _Money:
     unit: str
     role: str  # "amount" | "balance" | "fee"
     is_amount_field: bool
+    fee_label: Optional[str]
 
 
 def _blank(chars: list[str], start: int, end: int) -> None:
@@ -365,23 +373,36 @@ def _extract_accounts(text: str, chars: list[str], bank: Optional[Bank]) -> list
     return [(ref, prep) for _, ref, prep in accounts]
 
 
+def _fee_label(field: re.Match[str]) -> str:
+    service = " ".join((field.group(3) or "").split())
+    total = field.group(2) not in (None, "مبلغ") or service == "کل"
+    if service in ("مبلغ", "کل"):
+        service = ""
+    label = _FEE_TOTAL if total else "کارمزد"
+    return f"{label} {service}" if service else label
+
+
 def _extract_money(masked: str) -> Optional[list[_Money]]:
     found: list[_Money] = []
     previous_end = 0
     for match in MONEY.finditer(masked):
         start, end = match.start(), match.end()
         line_start = masked.rfind("\n", 0, start) + 1
-        before = _clean(masked[max(line_start, previous_end) : start])
+        segment = masked[max(line_start, previous_end) : start]
+        before = _clean(segment)
+        # A masked reference inside a label must not make two service names look identical.
+        fee_field = FEE_FIELD.search(segment.replace("\u200c", " ").rstrip(" :：")) if "کارمزد" in segment else None
         sign = match.group(1) or match.group(3)
         digits = match.group(2)
         unit_match = UNIT_AFTER.match(masked[end:])
         unit = {"ریال": "rial", "تومان": "toman"}[unit_match.group(1)] if unit_match else "none"
         grouped = "," in digits or "." in digits
-        marked = bool(unit_match or sign or MONEY_LABEL.search(before))
+        labeled_fee = fee_field is not None and before.rstrip(" ").endswith((":", "："))
+        marked = bool(unit_match or sign or MONEY_LABEL.search(before) or labeled_fee)
         if not (grouped or marked):
             continue
         previous_end = end
-        if EQUIVALENT.search(before):
+        if EQUIVALENT.search(before) or (fee_field and fee_field.group(1)):
             continue
         role = "amount"
         balance_label = BALANCE_LABEL.search(before)
@@ -389,7 +410,7 @@ def _extract_money(masked: str) -> Optional[list[_Money]]:
             if NOT_ACCOUNT_BALANCE.search(balance_label.group(1)):
                 continue
             role = "balance"
-        elif FEE_LABEL.search(before):
+        elif fee_field or FEE_LABEL.search(before):
             role = "fee"
         if grouped and not GROUPED_MONEY.fullmatch(digits):
             if marked or role != "amount" or not before.strip(" "):
@@ -399,7 +420,8 @@ def _extract_money(masked: str) -> Optional[list[_Money]]:
         if len(magnitude) > _MAX_RIAL_DIGITS:
             return None
         is_amount_field = role == "amount" and AMOUNT_FIELD.search(before) is not None
-        found.append(_Money(start, int(magnitude), sign, unit, role, is_amount_field))
+        fee_label = _fee_label(fee_field) if role == "fee" and fee_field else None
+        found.append(_Money(start, int(magnitude), sign, unit, role, is_amount_field, fee_label))
     return found
 
 
@@ -432,7 +454,7 @@ def _channel(text: str) -> str:
     return "unknown"
 
 
-def _rial_factor(money: _Money, balance_unit: str) -> int:
+def _rial_factor(money: _Money, balance_unit: str = "none") -> int:
     unit = balance_unit if money.role == "balance" and money.unit == "none" else money.unit
     return 10 if unit == "toman" else 1
 
@@ -440,6 +462,30 @@ def _rial_factor(money: _Money, balance_unit: str) -> int:
 def _rial(money: _Money, balance_unit: str = "none") -> int:
     value = money.value * _rial_factor(money, balance_unit)
     return -value if money.role == "balance" and money.sign == "-" else value
+
+
+def _distinct_fees(fees: list[_Money]) -> Optional[list[_Money]]:
+    """None means contradictory repeats; multiple items mean no single fee was stated."""
+    if len(fees) < 2:
+        return fees
+
+    by_label: dict[str, _Money] = {}
+    unlabeled: list[_Money] = []
+    for fee in fees:
+        label = fee.fee_label
+        if label is None:
+            unlabeled.append(fee)
+            continue
+        previous = by_label.get(label)
+        if previous is not None:
+            if _rial(previous) != _rial(fee) or (previous.sign and fee.sign and previous.sign != fee.sign):
+                return None
+            if previous.sign or not fee.sign:
+                continue
+        by_label[label] = fee
+    if _FEE_TOTAL in by_label:
+        return [by_label[_FEE_TOTAL]]
+    return [*by_label.values(), *unlabeled]
 
 
 def _conflicting_balances(
@@ -532,30 +578,12 @@ def parse(text: str, sender: Optional[str] = None, *, strict: bool = True) -> Op
     if money is None:
         return None
 
-    amounts = [m for m in money if m.role == "amount"]
-    fees = [m for m in money if m.role == "fee"]
-    balances = [m for m in money if m.role == "balance"]
-    if not amounts and fees:
-        amounts, fees = fees[:1], fees[1:]
-
-    amount = amounts[0] if amounts else None
-    direction = _direction(normalized, amount, bank) if amount else None
-    balance_money = balances[0] if balances else None
-
-    if amount is not None and direction is not None:
-        kind = "transaction"
-        unit = amount.unit
-    elif balance_money is not None:
-        kind, amount, direction, fees = "balance", None, None, []
-        unit = balance_money.unit
-    else:
-        return None
-
-    balance_unit = amount.unit if amount else "none"
     field_rials: Optional[int] = None
     field_sign: Optional[str] = None
     for m in money:
-        if m.value > _MAX_RIAL // _rial_factor(m, balance_unit):
+        if m.role == "balance":
+            continue
+        if m.value > _MAX_RIAL // _rial_factor(m):
             return None
         if m.is_amount_field:
             rials = _rial(m)
@@ -565,6 +593,37 @@ def parse(text: str, sender: Optional[str] = None, *, strict: bool = True) -> Op
                 return None
             field_rials = rials
             field_sign = m.sign or field_sign
+
+    stated_fees = [m for m in money if m.role == "fee"]
+    balances = [m for m in money if m.role == "balance"]
+    fees = _distinct_fees(stated_fees)
+    if fees is None:
+        return None
+    fee = fees[0] if len(fees) == 1 else None
+    amount = next((m for m in money if m.role == "amount"), None)
+    if amount is None and stated_fees:
+        if fee is None:
+            return None
+        if any(b.unit == "none" and b.value != 0 for b in balances):
+            factor = _rial_factor(fee)
+            if any(m.fee_label == fee.fee_label and _rial_factor(m) != factor for m in stated_fees):
+                return None
+        amount, fee = fee, None
+    direction = _direction(normalized, amount, bank) if amount else None
+    balance_money = balances[0] if balances else None
+
+    if amount is not None and direction is not None:
+        kind = "transaction"
+        unit = amount.unit
+    elif balance_money is not None:
+        kind, amount, direction, fee = "balance", None, None, None
+        unit = balance_money.unit
+    else:
+        return None
+
+    balance_unit = amount.unit if amount else "none"
+    if any(m.value > _MAX_RIAL // _rial_factor(m, balance_unit) for m in balances):
+        return None
 
     own: Optional[AccountRef] = None
     counterparty: Optional[AccountRef] = None
@@ -586,7 +645,7 @@ def parse(text: str, sender: Optional[str] = None, *, strict: bool = True) -> Op
         direction=direction,
         amount=_rial(amount) if amount else None,
         balance=_rial(balance_money, balance_unit) if balance_money else None,
-        fee=_rial(fees[0]) if fees else None,
+        fee=_rial(fee) if fee else None,
         unit=unit,
         channel=_channel(normalized) if kind == "transaction" else "unknown",
         account=own,

@@ -12,6 +12,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Stop reporting the first fee when a message lists several charges. Matching repeats count once;
+  conflicting repeats reject the message. Separate services need a printed total to populate `fee`.
+  A fee-only transaction no longer reports the same charge as both its amount and its fee.
 - Reject conflicting current balances for the same account. Different accounts, masked card endings
   and loan balances do not make a message inconsistent.
 - Reject messages with conflicting `مبلغ` fields rather than returning the first amount or a balance notice.
