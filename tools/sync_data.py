@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Copy spec/banks.json into the Python and TypeScript packages.
+"""Sync the Python, TypeScript and Kotlin bank registries from spec/banks.json.
 
-    python tools/sync_data.py          # write the copies
-    python tools/sync_data.py --check  # CI: fail if a copy is stale
+    python tools/sync_data.py          # update stale registry files
+    python tools/sync_data.py --check  # fail on stale files without writing them
 """
 
 from __future__ import annotations
