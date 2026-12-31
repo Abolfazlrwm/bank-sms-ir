@@ -43,7 +43,7 @@ export interface PrintedDate {
   gregorian: string | null;
 }
 
-/** Canonical result. Byte-for-byte the same JSON as the Python `ParsedSms.to_dict()`. */
+/** Matches the fields and values of Python’s `ParsedSms.to_dict()`, independent of key order. */
 export interface ParsedSms {
   kind: Kind;
   bank: string | null;
