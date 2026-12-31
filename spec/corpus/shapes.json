@@ -1364,6 +1364,332 @@
         "counterparty": null,
         "date": null
       }
+    },
+    {
+      "id": "shape-fee-field-conflict",
+      "sender": "0999 992 0000",
+      "body": [
+        "برداشت مبلغ:120,000 ریال",
+        "کارمزد:2,000 ریال",
+        "کارمزد:5,000 ریال",
+        "مانده:900,000 ریال"
+      ],
+      "source": "variation",
+      "note": "Different amounts for the same fee cannot be resolved by line order.",
+      "expect": null
+    },
+    {
+      "id": "shape-fee-field-same-service",
+      "sender": "0999 992 0000",
+      "body": [
+        "برداشت مبلغ:120,000 ریال",
+        "کارمزد انتقال:5,000 ریال",
+        "کارمزد پیامک:2,000 ریال",
+        "کارمزد انتقال:5,001 ریال",
+        "مانده:900,000 ریال"
+      ],
+      "source": "variation",
+      "note": "Both transfer fees must agree, even with a different service between them.",
+      "expect": null
+    },
+    {
+      "id": "shape-fee-field-opposite-signs",
+      "sender": "0999 992 0000",
+      "body": [
+        "برداشت مبلغ:120,000 ریال",
+        "کارمزد:2,000 ریال",
+        "کارمزد:+200 تومان",
+        "کارمزد:2,000- ریال",
+        "مانده:900,000 ریال"
+      ],
+      "source": "variation",
+      "note": "An unsigned repeat does not resolve two opposite explicit signs.",
+      "expect": null
+    },
+    {
+      "id": "shape-fee-field-conflicting-totals",
+      "sender": "0999 992 0000",
+      "body": [
+        "برداشت مبلغ:120,000 ریال",
+        "جمع کارمزد:700 تومان",
+        "کارمزد پیامک:2,000 ریال",
+        "مجموع کارمزد:7,001 ریال",
+        "مانده:900,000 ریال"
+      ],
+      "source": "variation",
+      "note": "Two printed fee totals differ by one rial.",
+      "expect": null
+    },
+    {
+      "id": "shape-fee-field-zero",
+      "sender": "0999 992 0000",
+      "body": [
+        "برداشت مبلغ:120,000 ریال",
+        "کارمزد:۰ ریال",
+        "کارمزد:1 ریال",
+        "مانده:900,000 ریال"
+      ],
+      "source": "variation",
+      "note": "A stated zero is not a missing fee.",
+      "expect": null
+    },
+    {
+      "id": "shape-fee-field-only-components",
+      "sender": "0999 992 0000",
+      "body": [
+        "کارمزد انتقال:5,000 ریال",
+        "کارمزد پیامک:2,000 ریال",
+        "مانده:900,000 ریال"
+      ],
+      "source": "variation",
+      "note": "Without a separate transaction amount or total, do not treat one service as the amount and another as its fee.",
+      "expect": null
+    },
+    {
+      "id": "shape-fee-field-ambiguous-balance-unit",
+      "sender": "0999 992 0000",
+      "body": [
+        "کارمزد:2,000 ریال",
+        "کارمزد:200 تومان",
+        "مانده:90,000"
+      ],
+      "source": "variation",
+      "note": "Both fee amounts agree, but either unit could apply to the unmarked balance.",
+      "expect": null
+    },
+    {
+      "id": "shape-fee-field-unmarked-unit",
+      "sender": "0999 992 0000",
+      "body": [
+        "برداشت مبلغ:12,000 تومان",
+        "کارمزد:2,000",
+        "کارمزد:200 تومان",
+        "مانده:90,000"
+      ],
+      "source": "variation",
+      "note": "An unmarked fee is in rials; only the balance inherits the transaction unit.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SAMAN",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 120000,
+        "balance": 900000,
+        "fee": 2000,
+        "unit": "toman",
+        "channel": "fee",
+        "account": null,
+        "counterparty": null,
+        "date": null
+      }
+    },
+    {
+      "id": "shape-fee-field-only-duplicate",
+      "sender": "0999 992 0000",
+      "body": [
+        "کارمزد:۲٬۰۰۰ ریال",
+        "کارمزد:200 تومان",
+        "مانده:900,000 ریال"
+      ],
+      "source": "variation",
+      "note": "A fee-only notice reports one debit, not an additional fee on that debit.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SAMAN",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 2000,
+        "balance": 900000,
+        "fee": null,
+        "unit": "rial",
+        "channel": "fee",
+        "account": null,
+        "counterparty": null,
+        "date": null
+      }
+    },
+    {
+      "id": "shape-fee-field-signed-repeat",
+      "sender": "0999 992 0000",
+      "body": [
+        "کارمزد:2,000 ریال",
+        "کارمزد:+200 تومان",
+        "مانده:900,000 ریال"
+      ],
+      "source": "variation",
+      "note": "An explicit plus sign identifies the direction of a fee-only transaction.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SAMAN",
+        "senderVerified": true,
+        "direction": "in",
+        "amount": 2000,
+        "balance": 900000,
+        "fee": null,
+        "unit": "toman",
+        "channel": "fee",
+        "account": null,
+        "counterparty": null,
+        "date": null
+      }
+    },
+    {
+      "id": "shape-fee-field-separate-services",
+      "sender": "0999 992 0000",
+      "body": [
+        "برداشت مبلغ:120,000 ریال",
+        "کارمزد اطلاع رسانی پیامکی:2,000 ریال",
+        "کارمزد انتقال:5,000 ریال",
+        "مانده:900,000 ریال"
+      ],
+      "source": "variation",
+      "note": "Preserve the withdrawal; the SMS does not state a single fee for both services.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SAMAN",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 120000,
+        "balance": 900000,
+        "fee": null,
+        "unit": "rial",
+        "channel": "fee",
+        "account": null,
+        "counterparty": null,
+        "date": null
+      }
+    },
+    {
+      "id": "shape-fee-field-equal-price",
+      "sender": "0999 992 0000",
+      "body": [
+        "برداشت مبلغ:120,000 ریال",
+        "کارمزد انتقال:2,000 ریال",
+        "کارمزد پیامک:200 تومان",
+        "مانده:900,000 ریال"
+      ],
+      "source": "variation",
+      "note": "Equal prices do not turn two different services into one charge.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SAMAN",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 120000,
+        "balance": 900000,
+        "fee": null,
+        "unit": "rial",
+        "channel": "fee",
+        "account": null,
+        "counterparty": null,
+        "date": null
+      }
+    },
+    {
+      "id": "shape-fee-field-printed-total",
+      "sender": "0999 992 0000",
+      "body": [
+        "برداشت مبلغ:120,000 ریال",
+        "کارمزد انتقال:5,000 ریال",
+        "جمع کارمزدها:900 تومان",
+        "کارمزد پیامک:2,000 ریال",
+        "مانده:900,000 ریال"
+      ],
+      "source": "variation",
+      "note": "Use the printed total without assuming the list of components is exhaustive.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SAMAN",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 120000,
+        "balance": 900000,
+        "fee": 9000,
+        "unit": "rial",
+        "channel": "fee",
+        "account": null,
+        "counterparty": null,
+        "date": null
+      }
+    },
+    {
+      "id": "shape-fee-field-total-is-amount",
+      "sender": "0999 992 0000",
+      "body": [
+        "کارمزد انتقال:5,000 ریال",
+        "کارمزد پیامک:2,000 ریال",
+        "مجموع کارمزد:700 تومان",
+        "مانده:90,000"
+      ],
+      "source": "variation",
+      "note": "Use the printed total as the debit and inherit its unit for the balance.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SAMAN",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 7000,
+        "balance": 900000,
+        "fee": null,
+        "unit": "toman",
+        "channel": "fee",
+        "account": null,
+        "counterparty": null,
+        "date": null
+      }
+    },
+    {
+      "id": "shape-fee-field-scoped-subtotal",
+      "sender": "0999 992 0000",
+      "body": [
+        "برداشت مبلغ:120,000 ریال",
+        "جمع کارمزد انتقال:5,000 ریال",
+        "کارمزد پیامک:2,000 ریال",
+        "مانده:900,000 ریال"
+      ],
+      "source": "variation",
+      "note": "A subtotal for one service is not a total for all fees.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SAMAN",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 120000,
+        "balance": 900000,
+        "fee": null,
+        "unit": "rial",
+        "channel": "fee",
+        "account": null,
+        "counterparty": null,
+        "date": null
+      }
+    },
+    {
+      "id": "shape-fee-field-references",
+      "sender": "0999 992 0000",
+      "body": [
+        "برداشت مبلغ:120,000 ریال",
+        "سقف کارمزد:5,000 ریال",
+        "کارمزد:2,000 ریال",
+        "معادل مبلغ کارمزد: 200 تومان",
+        "مانده:900,000 ریال"
+      ],
+      "source": "variation",
+      "note": "A fee limit and an equivalent figure are not charges to add or conflicting copies.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SAMAN",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 120000,
+        "balance": 900000,
+        "fee": 2000,
+        "unit": "rial",
+        "channel": "fee",
+        "account": null,
+        "counterparty": null,
+        "date": null
+      }
     }
   ]
 }
