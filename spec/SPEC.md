@@ -123,6 +123,11 @@ The [Post Bank instalment](corpus/post-bank.json) follows the
 `شماره تسهیلات:` is empty. The next line is the signed payment, not a facility number.
 The source says `مانده:`. Only the test variant labels that figure as debt (`مانده بدهی:`).
 
+For [Mehr Iran](corpus/mehr-iran.json), the first line is a 12-digit account only when followed by
+three lines: a grouped amount with a trailing sign, `YYYY/M/D-HH:mm` and `مانده:`. The
+[debit and credit examples in realrate](https://github.com/nos486/realrate/blob/f441243a975c168cc8376910e623bc227584faec/api/tests/unit/bankSms.test.js#L154-L164)
+use `B.QMEHRIRAN`. Neither body names the bank, so without the sender both `bank` and `account` are null.
+
 ## 5. Parity
 
 `python tools/parity.py --kotlin` compares the parsed JSON from all three implementations

@@ -153,16 +153,17 @@ When replacing the sample text in the demo, clear or replace the sample sender t
 The registry lists 31 banks and credit institutions. A [test case](spec/corpus/) covers
 a particular layout, not every message a bank sends.
 
-- **Sender IDs and test cases (17):** Mellat, Melli, Saderat, Saman, Blu, Refah, Pasargad,
+- **Sender IDs and test cases (18):** Mellat, Melli, Saderat, Saman, Blu, Refah, Pasargad,
   Eghtesad Novin, Middle East, Resalat, Tejarat, Sepah, Keshavarzi,
-  Parsian, Maskan, Day and Post Bank.
-- **Sender IDs but no test cases yet (2):** Mehr Iran and Tose'e Ta'avon.
+  Parsian, Maskan, Day, Post Bank and Mehr Iran.
+- **Sender IDs but no test cases yet (1):** Tose'e Ta'avon.
 - **Text recognition only (12):** Ayandeh, Shahr, Sina, Tourism Bank, Sarmayeh, Karafarin,
   Iran Zamin, Bank of Industry and Mine, Export Development Bank of Iran, Melal, Noor and Caspian.
 
 Version 0.3.2 reads the [Tejarat card transfers](spec/corpus/tejarat.json) as balance notices
 and rejects [Sepah alerts](spec/corpus/sepah.json) from `986715000` in strict mode.
-The current source handles both cases.
+The [unreleased fixes](CHANGELOG.md#unreleased) cover both cases and preserve account numbers on
+[Mehr Iran alerts](spec/corpus/mehr-iran.json).
 
 ## Reporting a message format
 

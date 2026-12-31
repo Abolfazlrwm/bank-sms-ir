@@ -30,6 +30,5 @@ def test_corpus_covers_every_bank_with_senders() -> None:
     # Not every sender-verified bank has a public sample yet; this list only ever shrinks.
     missing = with_senders - covered
     assert missing <= {
-        "MEHR_IRAN",
         "TOSEE_TAAVON",
     }

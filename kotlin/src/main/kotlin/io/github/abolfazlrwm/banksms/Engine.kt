@@ -73,7 +73,7 @@ public object BankSms {
         val chars = normalized.toCharArray()
         for (match in Patterns.URL.findAll(normalized)) blank(chars, match.range.first, match.range.last + 1)
         val date = extractDate(normalized, chars)
-        val accounts = extractAccounts(chars, bank)
+        val accounts = extractAccounts(normalized, chars, bank)
         val money = extractMoney(String(chars))
 
         var amounts = money.filter { it.role == "amount" }
@@ -245,10 +245,10 @@ public object BankSms {
 
     private fun last4(number: String): String = number.filter { it in '0'..'9' || it == '*' }.takeLast(4)
 
-    private fun extractAccounts(chars: CharArray, bank: Bank?): List<Pair<AccountRef, String?>> {
+    private fun extractAccounts(text: String, chars: CharArray, bank: Bank?): List<Pair<AccountRef, String?>> {
         val accounts = mutableListOf<Triple<Int, AccountRef, String?>>()
         var current = String(chars)
-        val header = if (bank?.id == "PARSIAN") Patterns.PARSIAN_ACCOUNT.find(current)?.groups?.get(1) else null
+        val header = bank?.let { Patterns.ACCOUNT_HEADERS[it.id] }?.find(text)?.groups?.get(1)
         if (header != null) {
             val ref = AccountRef(AccountKind.ACCOUNT, header.value, last4(header.value))
             accounts += Triple(header.range.first, ref, null)

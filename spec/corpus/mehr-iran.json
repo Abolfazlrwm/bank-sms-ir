@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "mehr-iran-debit",
+      "sender": "B.QMEHRIRAN",
+      "body": [
+        "325654835009 ",
+        "133,585-",
+        "1403/5/8-11:33",
+        "مانده:5,140,796"
+      ],
+      "source": "observed-shape",
+      "note": "The first line holds the account. The trailing minus on the next line marks a debit.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "MEHR_IRAN",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 133585,
+        "balance": 5140796,
+        "fee": null,
+        "unit": "none",
+        "channel": "unknown",
+        "account": "account:5009",
+        "counterparty": null,
+        "date": "1403-05-08 11:33"
+      }
+    },
+    {
+      "id": "mehr-iran-credit",
+      "sender": "B.QMEHRIRAN",
+      "body": [
+        " 970057135513  ",
+        "1,455,762+",
+        "1403/3/18-21:32",
+        " مانده:5,716,307"
+      ],
+      "source": "observed-shape",
+      "note": "Spaces around the account and before the balance do not change their values.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "MEHR_IRAN",
+        "senderVerified": true,
+        "direction": "in",
+        "amount": 1455762,
+        "balance": 5716307,
+        "fee": null,
+        "unit": "none",
+        "channel": "unknown",
+        "account": "account:5513",
+        "counterparty": null,
+        "date": "1403-03-18 21:32"
+      }
+    },
+    {
+      "id": "mehr-iran-no-sender",
+      "sender": "",
+      "body": [
+        "325654835009 ",
+        "133,585-",
+        "1403/5/8-11:33",
+        "مانده:5,140,796"
+      ],
+      "source": "variation",
+      "note": "Without a sender, neither the bank nor the account follows from the bare number.",
+      "expect": {
+        "kind": "transaction",
+        "bank": null,
+        "senderVerified": false,
+        "direction": "out",
+        "amount": 133585,
+        "balance": 5140796,
+        "fee": null,
+        "unit": "none",
+        "channel": "unknown",
+        "account": null,
+        "counterparty": null,
+        "date": "1403-05-08 11:33"
+      }
+    },
+    {
+      "id": "mehr-iran-missing-date",
+      "sender": "B.QMEHRIRAN",
+      "body": [
+        " 970057135513  ",
+        "1,455,762+",
+        " مانده:5,716,307"
+      ],
+      "source": "variation",
+      "note": "Without the timestamp line, the leading number is not enough to identify an account.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "MEHR_IRAN",
+        "senderVerified": true,
+        "direction": "in",
+        "amount": 1455762,
+        "balance": 5716307,
+        "fee": null,
+        "unit": "none",
+        "channel": "unknown",
+        "account": null,
+        "counterparty": null,
+        "date": null
+      }
+    }
+  ]
+}
