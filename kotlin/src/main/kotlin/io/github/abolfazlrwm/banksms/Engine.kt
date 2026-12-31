@@ -172,7 +172,7 @@ public object BankSms {
         )
     }
 
-    /** See [anonymizeSms]. */
+    /** Prepare a sample with [anonymizeSms]. Review it for identifying details before sharing. */
     @JvmStatic
     @JvmOverloads
     public fun anonymize(text: String, seed: Long? = null): String = anonymizeSms(text, seed)

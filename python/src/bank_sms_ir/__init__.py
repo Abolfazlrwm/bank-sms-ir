@@ -1,4 +1,4 @@
-"""bank-sms-ir: parse Iranian bank SMS into structured, privacy-safe transactions."""
+"""Parse Iranian bank SMS into transactions and balance notices."""
 
 from .anonymize import anonymize
 from .engine import AccountRef, ParsedSms, PrintedDate, parse

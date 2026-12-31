@@ -36,7 +36,14 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parse_cmd.add_argument("-s", "--sender", help="sender ID, e.g. B.Pasargad or +989999987641")
     parse_cmd.add_argument("--loose", action="store_true", help="accept unknown senders (bank guessed from body)")
 
-    anon_cmd = commands.add_parser("anonymize", help="strip personal data before sharing a message")
+    anon_cmd = commands.add_parser(
+        "anonymize",
+        help="prepare an SMS sample for manual review",
+        description=(
+            "Randomize digits outside recognized dates and times. "
+            "Review the result for names, locations and other identifying details before sharing."
+        ),
+    )
     anon_cmd.add_argument("text", nargs="?", help="message body (reads stdin when omitted or '-')")
     anon_cmd.add_argument("--seed", type=int, help="reproducible output")
 
