@@ -1,5 +1,7 @@
 package io.github.abolfazlrwm.banksms
 
+import java.util.Locale
+
 /** Whether money arrived or left. */
 public enum class Direction(public val wire: String) { IN("in"), OUT("out") }
 
@@ -37,12 +39,12 @@ public data class PrintedDate(
     val minute: Int?,
     val second: Int?,
 ) {
-    /** `YYYY-MM-DD`, only when the year is known. */
+    /** `YYYY-MM-DD` in ASCII digits, or `null` for an incomplete date. */
     val gregorian: String?
         get() {
             if (year == null || month == null || day == null) return null
             val (gy, gm, gd) = Jalali.toGregorian(year, month, day)
-            return "%04d-%02d-%02d".format(gy, gm, gd)
+            return "%04d-%02d-%02d".format(Locale.ROOT, gy, gm, gd)
         }
 }
 
