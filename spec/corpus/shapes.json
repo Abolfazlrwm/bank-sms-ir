@@ -922,6 +922,177 @@
         "counterparty": null,
         "date": null
       }
+    },
+    {
+      "id": "shape-amount-field-conflict",
+      "sender": "0999 992 0000",
+      "body": [
+        "واریز",
+        "مبلغ: 120,000 ریال",
+        "مبلغ: 80,000 ریال",
+        "مانده: 900,000 ریال"
+      ],
+      "source": "variation",
+      "note": "A valid balance cannot resolve two different amounts.",
+      "expect": null
+    },
+    {
+      "id": "shape-amount-field-reversed",
+      "sender": "0999 992 0000",
+      "body": [
+        "واریز",
+        "مبلغ: 80,000 ریال",
+        "مبلغ: 120,000 ریال",
+        "مانده: 900,000 ریال"
+      ],
+      "source": "variation",
+      "note": "Reversing the two fields must not select a different transaction.",
+      "expect": null
+    },
+    {
+      "id": "shape-amount-field-no-direction",
+      "sender": "0999 992 0000",
+      "body": [
+        "مبلغ:120,000 ریال",
+        "مبلغ:80,000 ریال",
+        "مانده:900,000 ریال"
+      ],
+      "source": "variation",
+      "note": "Conflicting amounts must not fall back to a balance-only notice.",
+      "expect": null
+    },
+    {
+      "id": "shape-amount-field-units",
+      "sender": "0999 992 0000",
+      "body": [
+        "واریز مبلغ: ۱۲٬۰۰۰ تومان",
+        "مبلغ: ۱۲٬۰۰۰"
+      ],
+      "source": "variation",
+      "note": "Unmarked amounts are rials, not the unit of a preceding amount.",
+      "expect": null
+    },
+    {
+      "id": "shape-amount-field-signs",
+      "sender": "0999 992 0000",
+      "body": [
+        "مبلغ: 120,000 ریال",
+        "مبلغ: 12,000+ تومان",
+        "مبلغ: -120,000 ریال",
+        "مانده:900,000 ریال"
+      ],
+      "source": "variation",
+      "note": "An unsigned repeat cannot hide two opposite explicit signs.",
+      "expect": null
+    },
+    {
+      "id": "shape-amount-field-third",
+      "sender": "0999 992 0000",
+      "body": [
+        "برداشت مبلغ:120,000 ریال؛ مبلغ:12,000 تومان؛ مبلغ:120,001 ریال"
+      ],
+      "source": "variation",
+      "note": "The first two amounts agree; the third differs by one rial.",
+      "expect": null
+    },
+    {
+      "id": "shape-amount-field-same-rials",
+      "sender": "0999 992 0000",
+      "body": [
+        "واریز مبلغ：۱۲٬۰۰۰ تومان",
+        "مبلغ: 120000",
+        "مانده: 900,000 ریال"
+      ],
+      "source": "variation",
+      "note": "Both amounts denote the same rials. Keep the first printed unit.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SAMAN",
+        "senderVerified": true,
+        "direction": "in",
+        "amount": 120000,
+        "balance": 900000,
+        "fee": null,
+        "unit": "toman",
+        "channel": "unknown",
+        "account": null,
+        "counterparty": null,
+        "date": null
+      }
+    },
+    {
+      "id": "shape-amount-field-same-sign",
+      "sender": "0999 992 0000",
+      "body": [
+        "مبلغ:120,000- ریال؛ مبلغ:12.000 تومان؛ مبلغ:-120000 ریال"
+      ],
+      "source": "variation",
+      "note": "The two explicit debit signs agree. The unsigned copy is not a contradiction.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SAMAN",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 120000,
+        "balance": null,
+        "fee": null,
+        "unit": "rial",
+        "channel": "unknown",
+        "account": null,
+        "counterparty": null,
+        "date": null
+      }
+    },
+    {
+      "id": "shape-amount-field-other-roles",
+      "sender": "0999 992 0000",
+      "body": [
+        "برداشت مبلغ:120,004 ریال",
+        "مانده مبلغ:900,000 ریال",
+        "کارمزد مبلغ:2,000 ریال",
+        "معادل مبلغ: 12,000 تومان"
+      ],
+      "source": "variation",
+      "note": "A balance, fee and rounded equivalent are not competing transaction amounts.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SAMAN",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 120004,
+        "balance": 900000,
+        "fee": 2000,
+        "unit": "rial",
+        "channel": "fee",
+        "account": null,
+        "counterparty": null,
+        "date": null
+      }
+    },
+    {
+      "id": "shape-amount-field-other-numbers",
+      "sender": "0999 992 0000",
+      "body": [
+        "واریز مبلغ:120,000 ریال",
+        "سقف مبلغ:3,000,000 ریال",
+        "کد پیگیری 123,456"
+      ],
+      "source": "variation",
+      "note": "A named limit and a grouped tracking code are not a second amount field.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "SAMAN",
+        "senderVerified": true,
+        "direction": "in",
+        "amount": 120000,
+        "balance": null,
+        "fee": null,
+        "unit": "rial",
+        "channel": "unknown",
+        "account": null,
+        "counterparty": null,
+        "date": null
+      }
     }
   ]
 }

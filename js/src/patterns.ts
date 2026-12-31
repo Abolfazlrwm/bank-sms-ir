@@ -48,6 +48,9 @@ export const FEE_LABEL = /کارمزد[^0-9\n]{0,12}$/;
 
 export const DIRECTION_WORDS =
   /بازپرداخت|واریز|نشست|دریافت|سود|عودت|برگشت|ابطال|برداشت|پرید|خرید|پرداخت|کارمزد|خودپرداز/g;
+export const AMOUNT_FIELD = new RegExp(
+  `(?:^|[؛;،|,.]|(?<![${LETTER}\u200c])(?:${DIRECTION_WORDS.source}|انتقال|به|ریال|تومان) )[ ]*مبلغ[ ]*[:：]?[ ]*$`,
+);
 export const INCOMING = new Set(["بازپرداخت", "واریز", "نشست", "دریافت", "سود", "عودت", "برگشت", "ابطال"]);
 // Weaker evidence, used only when no direction word is present.
 export const ROUTE_WORDS = /(از|به)[ ]+(?:حساب|کارت|سپرده)/;

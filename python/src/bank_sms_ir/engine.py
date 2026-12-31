@@ -69,6 +69,9 @@ NOT_ACCOUNT_BALANCE = re.compile("کیف|بدهی|وام|تسهیلات|قسط|�
 FEE_LABEL = re.compile("کارمزد[^0-9\n]{0,12}$")
 
 DIRECTION_WORDS = re.compile("بازپرداخت|واریز|نشست|دریافت|سود|عودت|برگشت|ابطال|برداشت|پرید|خرید|پرداخت|کارمزد|خودپرداز")
+AMOUNT_FIELD = re.compile(
+    f"(?:^|[؛;،|,.]|(?<![{LETTER}\u200c])(?:{DIRECTION_WORDS.pattern}|انتقال|به|ریال|تومان) )[ ]*مبلغ[ ]*[:：]?[ ]*$"
+)
 INCOMING = frozenset({"بازپرداخت", "واریز", "نشست", "دریافت", "سود", "عودت", "برگشت", "ابطال"})
 # Weaker evidence, used only when no direction word is present: "from (our) account" vs "to account".
 ROUTE_WORDS = re.compile("(از|به)[ ]+(?:حساب|کارت|سپرده)")
@@ -215,6 +218,7 @@ class _Money:
     sign: Optional[str]
     unit: str
     role: str  # "amount" | "balance" | "fee"
+    is_amount_field: bool
 
 
 def _blank(chars: list[str], start: int, end: int) -> None:
@@ -389,7 +393,8 @@ def _extract_money(masked: str) -> Optional[list[_Money]]:
         magnitude = digits.replace(",", "").replace(".", "").lstrip("0") or "0"
         if len(magnitude) > _MAX_RIAL_DIGITS:
             return None
-        found.append(_Money(start, int(magnitude), sign, unit, role))
+        is_amount_field = role == "amount" and AMOUNT_FIELD.search(before) is not None
+        found.append(_Money(start, int(magnitude), sign, unit, role, is_amount_field))
     return found
 
 
@@ -489,8 +494,19 @@ def parse(text: str, sender: Optional[str] = None, *, strict: bool = True) -> Op
         return None
 
     balance_unit = amount.unit if amount else "none"
-    if any(m.value > _MAX_RIAL // _rial_factor(m, balance_unit) for m in money):
-        return None
+    field_rials: Optional[int] = None
+    field_sign: Optional[str] = None
+    for m in money:
+        if m.value > _MAX_RIAL // _rial_factor(m, balance_unit):
+            return None
+        if m.is_amount_field:
+            rials = _rial(m)
+            if field_rials is not None and field_rials != rials:
+                return None
+            if m.sign is not None and field_sign is not None and m.sign != field_sign:
+                return None
+            field_rials = rials
+            field_sign = m.sign or field_sign
 
     own: Optional[AccountRef] = None
     counterparty: Optional[AccountRef] = None

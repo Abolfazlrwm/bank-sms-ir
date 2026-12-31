@@ -12,6 +12,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Reject messages with conflicting `مبلغ` fields rather than returning the first amount or a balance notice.
 - Reject messages with amounts, balances or fees outside the safe integer range of ±9,007,199,254,740,991 rials.
   This prevents TypeScript rounding, Kotlin overflow and conversion errors on unusually long numbers.
 - Format `date.gregorian` with ASCII digits in Kotlin, even under a Persian locale.

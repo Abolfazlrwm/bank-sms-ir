@@ -80,6 +80,13 @@ They describe what the SMS says, not who actually processed a payment. Fixtures 
     `900,719,925,474,099` whole toman. Check the magnitude before multiplying; leading zeroes do not count.
     Do not drop an oversized figure or return a balance notice instead. Account references, equivalent
     amounts and debt balances excluded in steps 4–6 are not subject to this limit.
+11. **Repeated amount fields** — if two transaction fields labelled `مبلغ` differ in rials,
+    reject the whole message, even if it contains a valid balance. Opposite explicit signs
+    also conflict; an omitted sign does not. `مبلغ:12,000 تومان` and `مبلغ:120,000 ریال`
+    agree. For matching repeats, keep the existing amount selection and its printed unit.
+    Among recognised amount candidates, compare a standalone `مبلغ` label or one introduced by
+    transaction wording such as `برداشت مبلغ` or `به مبلغ`. Balances, fees, equivalent figures,
+    unlabelled numbers and qualified labels such as `سقف مبلغ` are not a second amount field.
 
 **Tejarat card transfers.** If step 7 gives no direction and the bank resolves to `TEJARAT`,
 look for three consecutive lines: `کارت:` with the card number, `نوع تراکنش:` and `مبلغ:`
