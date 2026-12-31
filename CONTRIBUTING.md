@@ -1,16 +1,16 @@
-# Contributing · مشارکت
+# Contributing
 
-<div dir="rtl">
+## Reporting an SMS format
 
-## سریع‌ترین راه کمک: ارسال یک نمونه پیامک
-
-۱. به [دمو](https://abolfazlrwm.github.io/bank-sms-ir) بروید و تب «ناشناس‌سازی و ارسال نمونه» را باز کنید.
-۲. پیامک بانک خود و شماره‌ی فرستنده را بچسبانید. همه‌ی ارقام به‌صورت تصادفی عوض می‌شوند (داخل مرورگر خودتان).
-۳. متن ناشناس‌شده را یک بار بخوانید و روی «ارسال در GitHub» بزنید.
-
-**هرگز پیامک اصلی را بدون ناشناس‌سازی در issue نگذارید.**
-
-</div>
+1. Open the [demo](https://abolfazlrwm.github.io/bank-sms-ir/) and select **ناشناس‌سازی نمونه**.
+   Paste the SMS into the input. The sender ID is optional and is not anonymized; leave it blank
+   unless it is a public bank sender ID.
+2. Read the preview. Dates, times, names and places may still identify someone. If necessary,
+   edit the input and review the new preview. Do not post the original SMS or its raw JSON.
+3. Check the review box to prepare the link in your browser. Opening **باز کردن پیش‌نویس در GitHub**
+   sends the preview, sender ID and parser output for the preview to GitHub in the URL, even if
+   you never submit the issue.
+4. In the GitHub draft, describe what you expected the parser to return before submitting.
 
 ## Development
 
