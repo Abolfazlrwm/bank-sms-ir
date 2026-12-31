@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "keshavarzi-withdrawal",
+      "sender": "KESHAVARZI",
+      "body": [
+        "برداشت488,333",
+        "مانده9,568,888",
+        "040612-09:27",
+        "کارت1108*",
+        "bki. ir"
+      ],
+      "source": "observed-shape",
+      "note": "The stamp is YYMMDD-HH:mm. Four visible card digits come before a single asterisk.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "KESHAVARZI",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 488333,
+        "balance": 9568888,
+        "fee": null,
+        "unit": "none",
+        "channel": "unknown",
+        "account": "card:1108",
+        "counterparty": null,
+        "date": "1404-06-12 09:27"
+      }
+    },
+    {
+      "id": "keshavarzi-footer-only",
+      "sender": "",
+      "body": [
+        "برداشت73,645,277",
+        "مانده2,816,529",
+        "031027-17:42",
+        "کارت3225*",
+        "bki. ir"
+      ],
+      "source": "observed-shape",
+      "note": "Without a sender, the standalone bank footer identifies the bank but cannot verify it.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "KESHAVARZI",
+        "senderVerified": false,
+        "direction": "out",
+        "amount": 73645277,
+        "balance": 2816529,
+        "fee": null,
+        "unit": "none",
+        "channel": "unknown",
+        "account": "card:3225",
+        "counterparty": null,
+        "date": "1403-10-27 17:42"
+      }
+    },
+    {
+      "id": "keshavarzi-no-footer",
+      "sender": "",
+      "body": [
+        "برداشت488,333",
+        "مانده9,568,888",
+        "040612-09:27",
+        "کارت1108*"
+      ],
+      "source": "variation",
+      "note": "Without a sender or footer, do not assume which end of the card number is visible.",
+      "expect": {
+        "kind": "transaction",
+        "bank": null,
+        "senderVerified": false,
+        "direction": "out",
+        "amount": 488333,
+        "balance": 9568888,
+        "fee": null,
+        "unit": "none",
+        "channel": "unknown",
+        "account": "card:108*",
+        "counterparty": null,
+        "date": "1404-06-12 09:27"
+      }
+    }
+  ]
+}

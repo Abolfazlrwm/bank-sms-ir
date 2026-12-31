@@ -11,6 +11,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Read compact dates and card endings on Keshavarzi withdrawals. A standalone `bki. ir` footer identifies the bank without verifying the sender.
 - Read account, deposit and card numbers after a fullwidth colon, as in the Sepah `حساب：` label.
 - Read Tejarat card transfers labelled `انتقال از شتابی` (debit) or `انتقال به محلی` (credit) as transactions instead of balance notices.
 - Parse times written directly after `ساعت:` and preserve them during anonymization.

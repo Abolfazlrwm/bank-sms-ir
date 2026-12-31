@@ -215,7 +215,9 @@ export const BANK_RECORDS: readonly BankRecord[] = [
     "markers": [
       "بانک کشاورزی"
     ],
-    "lineMarkers": []
+    "lineMarkers": [
+      "bki. ir"
+    ]
   },
   {
     "id": "POST_BANK",
