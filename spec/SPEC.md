@@ -54,11 +54,13 @@ They describe what the SMS says, not who actually processed a payment. Fixtures 
 3. **Reject** non-transactions (whole-word `رمز` — note `کارمزد` contains it —, one-time codes, pending).
 4. **Remove look-alikes**, in order: links → dates and times → labelled accounts/cards (`حساب`, `کارت`, `سپرده`) → dashed/dotted account numbers → slashed references → mask runs.
    The labels `حساب`, `سپرده` and `کارت` can precede a number with no colon, `:` or `：` (U+FF1A).
+   A standalone `YYMMDD-HH:mm` line uses the same two-digit year rule as `YY/MM/DD`.
    A time can follow its label without a space (`ساعت:18:32`). The anonymizer leaves it intact.
 5. **Money candidates** — grouped numbers, or bare numbers with a unit, sign, or money label right before them.
 6. **Classify** each candidate by the label right before it on the same line: `مانده/موجودی` → balance (unless the gap says `کیف / بدهی / وام / تسهیلات / قسط / اعتبار`), `کارمزد` → fee, `معادل` → ignored, otherwise amount. A sign on a balance figure is kept (`مانده:-1,750,000` or `مانده:1,750,000-` → `-1750000`).
 7. **Direction** — sign on the amount wins (`-30,000,000`, `4,100,000-`, `+`); else direction words (`واریز نشست دریافت سود بازپرداخت …` vs `برداشت پرید خرید پرداخت کارمزد خودپرداز`); if both, the nearest one before the amount; if none, `از حساب` (out) / `به حساب` (in).
 8. **Accounts** — a reference preceded by `از` on a deposit, or `به` on a withdrawal, is the counterparty; everything else is the own account.
+   In a Keshavarzi card reference such as `کارت1108*`, keep `1108*` in `number` and use `1108` for `last4`.
 9. **Toman** amounts are multiplied by 10.
 
 **Tejarat card transfers.** If step 7 gives no direction and the bank resolves to `TEJARAT`,
@@ -95,6 +97,11 @@ also associates this exact sender with Sepah. The
 uses the `SEPAH BANK` header and a fullwidth colon after `حساب`. The examples retain the sender IDs
 but replace the financial figures, references and timestamps. A date without a year leaves both
 `date.year` and `date.gregorian` null.
+
+The [Keshavarzi withdrawals](corpus/keshavarzi.json) follow the layout recorded in
+[taraz's field notes](https://github.com/njfamirm/taraz/blob/512b67e1f96803c47ecf9230d767400f01bc06d2/docs/research/bank-patterns.md#L1-L11).
+The source identifies the bank by its footer, not by the test sender. One case supplies the
+existing `KESHAVARZI` registry entry; the other checks recognition without a sender.
 
 ## 5. Parity
 

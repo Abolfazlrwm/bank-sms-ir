@@ -11,6 +11,7 @@ import {
   EQUIVALENT,
   FEE_LABEL,
   INCOMING,
+  KESHAVARZI_CARD,
   LAST_WORD,
   MASK_RUN,
   MONEY,
@@ -159,14 +160,17 @@ function preposition(before: string): string | null {
 const last4 = (number: string): string => (number.match(/[0-9*]/g) ?? []).slice(-4).join("");
 const symbolCount = (number: string, pattern: RegExp): number => (number.match(pattern) ?? []).length;
 
-function extractAccounts(chars: string[]): Array<[AccountRef, string | null]> {
+function extractAccounts(chars: string[], bank: Bank | null): Array<[AccountRef, string | null]> {
   const accounts: Array<[number, AccountRef, string | null]> = [];
   let current = chars.join("");
   for (const match of current.matchAll(ACCOUNT_LABELED)) {
     const number = match[2] as string;
     if (symbolCount(number, /[0-9*]/g) < 4) continue;
     const kind = match[1] === "کارت" ? "card" : "account";
-    accounts.push([match.index, { kind, number, last4: last4(number) }, preposition(current.slice(0, match.index))]);
+    const suffix = bank?.id === "KESHAVARZI" && kind === "card" && KESHAVARZI_CARD.test(number)
+      ? number.slice(0, 4)
+      : last4(number);
+    accounts.push([match.index, { kind, number, last4: suffix }, preposition(current.slice(0, match.index))]);
     const [numberStart, numberEnd] = (match.indices as RegExpIndicesArray)[2] as [number, number];
     blank(chars, numberStart, numberEnd);
   }
@@ -285,7 +289,7 @@ export function parse(text: string, options: ParseOptions = {}): ParsedSms | nul
   const chars = normalized.split("");
   for (const match of normalized.matchAll(URL)) blank(chars, match.index, match.index + match[0].length);
   const date = extractDate(normalized, chars);
-  const accounts = extractAccounts(chars);
+  const accounts = extractAccounts(chars, bank);
   const money = extractMoney(chars.join(""));
 
   let amounts = money.filter((m) => m.role === "amount");

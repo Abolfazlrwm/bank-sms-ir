@@ -26,6 +26,7 @@ TIME_TAIL = r"(?:[ ]*[-_]?[ ]*([0-9]{1,2}):([0-9]{2})(?::([0-9]{2}))?(?![0-9:]))
 DATE_PATTERNS = (
     ("ymd", re.compile(r"(?<![0-9/])([0-9]{4}|[0-9]{2})/([0-9]{1,2})/([0-9]{1,2})(?![0-9/])" + TIME_TAIL)),
     ("ymd", re.compile(r"(?<![0-9.])(1[34][0-9]{2})\.([0-9]{1,2})\.([0-9]{1,2})(?![0-9.])" + TIME_TAIL)),
+    ("ymd", re.compile(r"(?<![^\n])([0-9]{2})([0-9]{2})([0-9]{2})-([0-9]{2}):([0-9]{2})(?::([0-9]{2}))?(?=\r?\n|$)")),
     ("mmdd", re.compile(r"(?<![0-9])([0-9]{2})([0-9]{2})[ ]*-[ ]*([0-9]{1,2}):([0-9]{2})(?![0-9:])")),
     ("md", re.compile(r"(?<![0-9/])([0-9]{1,2})/([0-9]{1,2})(?![0-9/])" + TIME_TAIL)),
 )
@@ -34,6 +35,7 @@ TIME = re.compile(r"(?:(?<![0-9:])|(?<=ساعت:))([0-9]{1,2}):([0-9]{2})(?::([0
 ACCOUNT_LABELED = re.compile(
     f"(?<![{LETTER}])(حساب|سپرده|کارت)[ ]*[:：]?[ ]*([0-9*]+(?:[-.][0-9*]+)*)(?![0-9*,]|[ ]*(?:ریال|تومان))"
 )
+KESHAVARZI_CARD = re.compile(r"[0-9]{4}\*")
 ACCOUNT_REF = re.compile(r"(?<![0-9*,.\-])[0-9*]+(?:[-.][0-9*]+){2,}(?![0-9*,])")
 DOTTED_THOUSANDS = re.compile(r"[0-9]{1,3}(?:\.[0-9]{3})+")
 SLASH_REF = re.compile(r"(?<![0-9*])[0-9*]+(?:/[0-9*]+)+(?![0-9*])")
@@ -288,7 +290,7 @@ def _last4(number: str) -> str:
     return "".join(symbols[-4:])
 
 
-def _extract_accounts(chars: list[str]) -> list[tuple[AccountRef, Optional[str]]]:
+def _extract_accounts(chars: list[str], bank: Optional[Bank]) -> list[tuple[AccountRef, Optional[str]]]:
     accounts: list[tuple[int, AccountRef, Optional[str]]] = []
     current = "".join(chars)
     for match in ACCOUNT_LABELED.finditer(current):
@@ -296,9 +298,10 @@ def _extract_accounts(chars: list[str]) -> list[tuple[AccountRef, Optional[str]]
         if sum(1 for ch in number if ch.isdigit() or ch == "*") < 4:
             continue
         kind = "card" if match.group(1) == "کارت" else "account"
-        accounts.append(
-            (match.start(), AccountRef(kind, number, _last4(number)), _preposition(current[: match.start()]))
-        )
+        suffix = _last4(number)
+        if bank and bank.id == "KESHAVARZI" and kind == "card" and KESHAVARZI_CARD.fullmatch(number):
+            suffix = number[:4]
+        accounts.append((match.start(), AccountRef(kind, number, suffix), _preposition(current[: match.start()])))
         _blank(chars, match.start(2), match.end(2))
     current = "".join(chars)
     for match in ACCOUNT_REF.finditer(current):
@@ -420,7 +423,7 @@ def parse(text: str, sender: Optional[str] = None, *, strict: bool = True) -> Op
     for match in URL.finditer(normalized):
         _blank(chars, match.start(), match.end())
     date = _extract_date(normalized, chars)
-    accounts = _extract_accounts(chars)
+    accounts = _extract_accounts(chars, bank)
     money = _extract_money("".join(chars))
 
     amounts = [m for m in money if m.role == "amount"]

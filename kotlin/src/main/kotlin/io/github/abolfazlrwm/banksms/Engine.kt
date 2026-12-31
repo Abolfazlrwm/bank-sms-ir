@@ -73,7 +73,7 @@ public object BankSms {
         val chars = normalized.toCharArray()
         for (match in Patterns.URL.findAll(normalized)) blank(chars, match.range.first, match.range.last + 1)
         val date = extractDate(normalized, chars)
-        val accounts = extractAccounts(chars)
+        val accounts = extractAccounts(chars, bank)
         val money = extractMoney(String(chars))
 
         var amounts = money.filter { it.role == "amount" }
@@ -245,7 +245,7 @@ public object BankSms {
 
     private fun last4(number: String): String = number.filter { it in '0'..'9' || it == '*' }.takeLast(4)
 
-    private fun extractAccounts(chars: CharArray): List<Pair<AccountRef, String?>> {
+    private fun extractAccounts(chars: CharArray, bank: Bank?): List<Pair<AccountRef, String?>> {
         val accounts = mutableListOf<Triple<Int, AccountRef, String?>>()
         var current = String(chars)
         for (match in Patterns.ACCOUNT_LABELED.findAll(current)) {
@@ -253,9 +253,14 @@ public object BankSms {
             val number = numberGroup.value
             if (number.count { it in '0'..'9' || it == '*' } < 4) continue
             val kind = if (match.groupValues[1] == "کارت") AccountKind.CARD else AccountKind.ACCOUNT
+            val suffix = if (bank?.id == "KESHAVARZI" && kind == AccountKind.CARD && Patterns.KESHAVARZI_CARD.matches(number)) {
+                number.take(4)
+            } else {
+                last4(number)
+            }
             accounts += Triple(
                 match.range.first,
-                AccountRef(kind, number, last4(number)),
+                AccountRef(kind, number, suffix),
                 preposition(current.substring(0, match.range.first)),
             )
             blank(chars, numberGroup.range.first, numberGroup.range.last + 1)
