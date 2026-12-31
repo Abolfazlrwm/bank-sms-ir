@@ -112,4 +112,9 @@ jobs:
           node-version: "24"
           cache: npm
           cache-dependency-path: demo/package-lock.json
-      - run: npm --prefix demo ci && npm --prefix demo run build
+      - name: Install demo dependencies
+        run: npm --prefix demo ci
+      - name: Run demo tests
+        run: npm --prefix demo test
+      - name: Build demo
+        run: npm --prefix demo run build
