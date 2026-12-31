@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "bank-sms-ir"
 version = "0.4.0"
-description = "Parse Iranian bank SMS (Mellat, Melli, Saderat, Saman, Blu, Pasargad...) into structured transactions. Offline, zero dependencies."
+description = "Parse Iranian bank SMS into transactions and balance notices, offline and without runtime dependencies."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
@@ -27,6 +27,7 @@ dependencies = []
 
 [project.urls]
 Homepage = "https://github.com/Abolfazlrwm/bank-sms-ir"
+Documentation = "https://github.com/Abolfazlrwm/bank-sms-ir/blob/main/spec/SPEC.md"
 Demo = "https://abolfazlrwm.github.io/bank-sms-ir"
 Issues = "https://github.com/Abolfazlrwm/bank-sms-ir/issues"
 Changelog = "https://github.com/Abolfazlrwm/bank-sms-ir/blob/main/CHANGELOG.md"

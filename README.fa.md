@@ -46,8 +46,8 @@
 
 ## نصب
 
-پیوندهای دانلود GitHub و شناسهٔ بسته در JitPack در این بخش برای نسخهٔ ۰٫۳٫۲ هستند.
-برای تغییرهای ۰٫۴٫۰ که هنوز منتشر نشده است، [یادداشت ارتقا](CHANGELOG.md#040-unreleased) را ببینید.
+بستهٔ پایتون از [PyPI](https://pypi.org/project/bank-sms-ir/) توزیع می‌شود. برای تفاوت در تفسیر پیام‌ها،
+[یادداشت ارتقا از ۰٫۳٫۲](CHANGELOG.md#upgrading-from-032) را ببینید.
 
 بسته‌های پایتون و جاوااسکریپت برای اجرا به کتابخانهٔ دیگری نیاز ندارند.
 
@@ -58,22 +58,22 @@
 <div dir="ltr">
 
 ```sh
-python -m pip install bank-sms-ir
+python -m pip install --upgrade bank-sms-ir
 python -m bank_sms_ir --version
 ```
 
 </div>
 
 در دستور نصب از `bank-sms-ir` و در کد پایتون از `bank_sms_ir` استفاده کنید.
-فایل wheel برای نصب آفلاین پایتون و بستهٔ جاوااسکریپت را می‌توانید از [صفحهٔ انتشار GitHub](https://github.com/Abolfazlrwm/bank-sms-ir/releases/tag/v0.3.2) بگیرید.
+فایل wheel برای نصب آفلاین پایتون و بستهٔ جاوااسکریپت را می‌توانید از [آخرین انتشار GitHub](https://github.com/Abolfazlrwm/bank-sms-ir/releases/latest) بگیرید.
 
 **تایپ‌اسکریپت و جاوااسکریپت** — این بسته به‌صورت ماژول ES برای Node.js ۱۸ به بالا و ابزارهای بسته‌بندی مرورگر عرضه می‌شود.
-دستور زیر را در پوشهٔ پروژه اجرا کنید و مسیر فایل دانلودشده را متناسب با محل آن تغییر دهید:
+دستور زیر را در پوشهٔ پروژه اجرا کنید؛ به‌جای `VERSION` شمارهٔ نسخهٔ درج‌شده در نام فایل دانلودشده را بنویسید:
 
 <div dir="ltr">
 
 ```sh
-npm install ./bank-sms-ir-0.3.2.tgz
+npm install ./bank-sms-ir-VERSION.tgz
 ```
 
 </div>
@@ -81,13 +81,13 @@ npm install ./bank-sms-ir-0.3.2.tgz
 **کاتلین و اندروید** (با هدف JVM 11)
 
 در بخش مخزن‌های `dependencyResolutionManagement` در `settings.gradle.kts`، عبارت `maven("https://jitpack.io")` را اضافه کنید.
-در `build.gradle.kts` ماژول هم این وابستگی را قرار دهید:
+در `build.gradle.kts` ماژول، به‌جای `RELEASE_TAG` تگ کامل انتشار GitHub را با پیشوند `v` بنویسید:
 
 <div dir="ltr">
 
 ```kotlin
 dependencies {
-    implementation("com.github.Abolfazlrwm:bank-sms-ir:v0.3.2")
+    implementation("com.github.Abolfazlrwm:bank-sms-ir:RELEASE_TAG")
 }
 ```
 
@@ -168,7 +168,7 @@ fun main() {
 - `amount`، `balance` و `fee` به ریال‌اند. اگر مبلغ واحد نداشته باشد، ریال فرض می‌شود و `unit` برابر `none` است.
   اگر واحد مانده ذکر نشده باشد، واحد مبلغ تراکنش برای آن به کار می‌رود.
   کارمزد فقط وقتی در `fee` می‌آید که جداگانه در پیامک ذکر شده باشد.
-- در [نسخهٔ ۰٫۴٫۰، هنوز منتشرنشده](CHANGELOG.md#040-unreleased)، اگر قدر مطلق مبلغ، مانده یا کارمزد پس از تبدیل به ریال
+- از [نسخهٔ ۰٫۴٫۰](CHANGELOG.md#upgrading-from-032) به بعد، اگر قدر مطلق مبلغ، مانده یا کارمزد پس از تبدیل به ریال
   از ۹٬۰۰۷٬۱۹۹٬۲۵۴٬۷۴۰٬۹۹۱ بیشتر باشد، کل پیام رد می‌شود تا حتی یک ریال هم در تبدیل عدد از دست نرود.
 - تاریخ ممکن است ناقص باشد. برای محاسبهٔ `date.gregorian` تاریخ شمسی کامل لازم است.
 - نام پذیرنده (`merchant`) و شناسهٔ پایانه (`terminalId`) فقط در صورت وجود برچسب مشخص استخراج می‌شوند.
@@ -200,7 +200,7 @@ fun main() {
 
 نسخهٔ ۰٫۳٫۲ دو [نمونهٔ انتقال وجه با کارت بانک تجارت](spec/corpus/tejarat.json) را با پیام اعلام موجودی اشتباه می‌گیرد
 و در حالت سخت‌گیرانه [پیامک‌های سپه](spec/corpus/sepah.json) را با شناسهٔ `986715000` رد می‌کند.
-در [نسخهٔ آمادهٔ انتشار ۰٫۴٫۰](CHANGELOG.md#040-unreleased) هر دو مشکل رفع شده و شمارهٔ حساب در
+در [نسخهٔ ۰٫۴٫۰](CHANGELOG.md#upgrading-from-032) هر دو مشکل رفع شده و شمارهٔ حساب در
 [پیامک‌های مهر ایران](spec/corpus/mehr-iran.json) هم در خروجی می‌آید.
 
 ## گزارش یک قالب پیامک

@@ -41,8 +41,8 @@ unit in `unit`:
 
 ## Install
 
-The GitHub downloads and JitPack coordinate below are for 0.3.2. For the changes being
-prepared for 0.4.0, see the [upgrade notes](CHANGELOG.md#040-unreleased).
+Python packages are distributed on [PyPI](https://pypi.org/project/bank-sms-ir/). For changes
+in how messages are interpreted, see [upgrading from 0.3.2](CHANGELOG.md#upgrading-from-032).
 
 The Python and JavaScript packages have no runtime dependencies.
 
@@ -51,28 +51,28 @@ The Python and JavaScript packages have no runtime dependencies.
 Install from [PyPI](https://pypi.org/project/bank-sms-ir/) and check the version with the same interpreter:
 
 ```sh
-python -m pip install bank-sms-ir
+python -m pip install --upgrade bank-sms-ir
 python -m bank_sms_ir --version
 ```
 
-Use `bank-sms-ir` with pip and `bank_sms_ir` in Python. The [GitHub release](https://github.com/Abolfazlrwm/bank-sms-ir/releases/tag/v0.3.2)
+Use `bank-sms-ir` with pip and `bank_sms_ir` in Python. The [latest GitHub release](https://github.com/Abolfazlrwm/bank-sms-ir/releases/latest)
 includes a wheel for offline installation and the JavaScript tarball used below.
 
 **TypeScript / JavaScript** — the package uses ES modules for Node.js 18+ and browser bundlers.
-Run this in your project, adjusting the path to the downloaded tarball:
+Run this in your project, replacing `VERSION` with the version in the downloaded filename:
 
 ```sh
-npm install ./bank-sms-ir-0.3.2.tgz
+npm install ./bank-sms-ir-VERSION.tgz
 ```
 
 **Kotlin / Android** (JVM 11 target)
 
 Add `maven("https://jitpack.io")` to `dependencyResolutionManagement.repositories` in `settings.gradle.kts`.
-In the module's `build.gradle.kts`:
+In the module's `build.gradle.kts`, replace `RELEASE_TAG` with the full GitHub release tag, including its `v` prefix:
 
 ```kotlin
 dependencies {
-    implementation("com.github.Abolfazlrwm:bank-sms-ir:v0.3.2")
+    implementation("com.github.Abolfazlrwm:bank-sms-ir:RELEASE_TAG")
 }
 ```
 
@@ -134,7 +134,7 @@ fun main() {
 - `amount`, `balance` and `fee` are in rials. An amount without a unit is treated as
   rials (`unit: "none"`). A balance without a unit inherits the transaction unit.
   `fee` is `null` unless the message states a separate charge.
-- [0.4.0, not yet released](CHANGELOG.md#040-unreleased): if the absolute value of an amount, balance or fee
+- [Since 0.4.0](CHANGELOG.md#upgrading-from-032): if the absolute value of an amount, balance or fee
   exceeds 9,007,199,254,740,991 rials after conversion, the parser rejects the entire message.
   This keeps the last rial exact in all three languages.
 - Dates can be partial. `date.gregorian` requires a complete Jalali date.
@@ -171,7 +171,7 @@ a particular layout, not every message a bank sends.
 
 Version 0.3.2 reads the [Tejarat card transfers](spec/corpus/tejarat.json) as balance notices
 and rejects [Sepah alerts](spec/corpus/sepah.json) from `986715000` in strict mode.
-The [0.4.0 candidate](CHANGELOG.md#040-unreleased) fixes both cases and preserves account numbers on
+The [0.4.0 parser](CHANGELOG.md#upgrading-from-032) fixes both cases and preserves account numbers on
 [Mehr Iran alerts](spec/corpus/mehr-iran.json).
 
 ## Reporting a message format

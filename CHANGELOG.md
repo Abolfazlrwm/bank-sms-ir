@@ -3,7 +3,7 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [0.4.0] (unreleased)
+## [0.4.0] - 2026-12-31
 
 ### Upgrading from 0.3.2
 
@@ -42,6 +42,20 @@ with the record for that same message before inserting or updating a ledger entr
 - Read account, deposit and card numbers after a fullwidth colon, as in the Sepah `حساب：` label.
 - Read Tejarat card transfers labelled `انتقال از شتابی` (debit) or `انتقال به محلی` (credit) as transactions instead of balance notices.
 - Parse times written directly after `ساعت:` and preserve them during anonymization.
+
+### Using this release
+
+The Python distribution is `bank-sms-ir`. To pin this version from PyPI:
+
+```sh
+python -m pip install "bank-sms-ir==0.4.0"
+python -m bank_sms_ir --version
+```
+
+For offline Python installs, use the attached `bank_sms_ir-0.4.0-py3-none-any.whl`.
+The JavaScript tarball is a GitHub release asset, not an npm registry publication:
+install the downloaded file with `npm install ./bank-sms-ir-0.4.0.tgz`. The JitPack
+coordinate for this tag is `com.github.Abolfazlrwm:bank-sms-ir:v0.4.0`.
 
 ## [0.3.2] - 2026-12-29
 
@@ -93,7 +107,7 @@ Download `bank_sms_ir-0.3.1-py3-none-any.whl` for Python or `bank-sms-ir-0.3.1.t
 - Golden corpus of 50 cases and a Python ⇄ TypeScript differential test over 1,500 inputs.
 - Persian web playground with an in-browser anonymiser and one-click sample submission.
 
-[0.4.0]: https://github.com/Abolfazlrwm/bank-sms-ir/compare/v0.3.2...main
+[0.4.0]: https://github.com/Abolfazlrwm/bank-sms-ir/releases/tag/v0.4.0
 [0.3.2]: https://github.com/Abolfazlrwm/bank-sms-ir/releases/tag/v0.3.2
 [0.3.1]: https://github.com/Abolfazlrwm/bank-sms-ir/releases/tag/v0.3.1
 [0.3.0]: https://github.com/Abolfazlrwm/bank-sms-ir/releases/tag/v0.3.0
