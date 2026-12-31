@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "parsian-debit",
+      "sender": "PARSIANBANK",
+      "body": [
+        "42236286189557",
+        "مبلغ:125,712-",
+        "مانده:76,760,362",
+        "05/16",
+        "10:27"
+      ],
+      "source": "observed-shape",
+      "note": "The first line is the account. The trailing minus belongs to the amount, not the balance.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "PARSIAN",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 125712,
+        "balance": 76760362,
+        "fee": null,
+        "unit": "none",
+        "channel": "unknown",
+        "account": "account:9557",
+        "counterparty": null,
+        "date": "?-05-16 10:27"
+      }
+    },
+    {
+      "id": "parsian-credit",
+      "sender": "PARSIANBANK",
+      "body": [
+        "53243152456898",
+        "مبلغ:4,214,208,614+",
+        "مانده:6,562,678,729",
+        "10/21",
+        "19:32"
+      ],
+      "source": "observed-shape",
+      "note": "A trailing plus marks the deposit. The month and day have no printed year.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "PARSIAN",
+        "senderVerified": true,
+        "direction": "in",
+        "amount": 4214208614,
+        "balance": 6562678729,
+        "fee": null,
+        "unit": "none",
+        "channel": "unknown",
+        "account": "account:6898",
+        "counterparty": null,
+        "date": "?-10-21 19:32"
+      }
+    },
+    {
+      "id": "parsian-without-sender",
+      "sender": "",
+      "body": [
+        "42236286189557",
+        "مبلغ:125,712-",
+        "مانده:76,760,362",
+        "05/16",
+        "10:27"
+      ],
+      "source": "variation",
+      "note": "The unlabeled number is not enough to infer the bank or an account.",
+      "expect": {
+        "kind": "transaction",
+        "bank": null,
+        "senderVerified": false,
+        "direction": "out",
+        "amount": 125712,
+        "balance": 76760362,
+        "fee": null,
+        "unit": "none",
+        "channel": "unknown",
+        "account": null,
+        "counterparty": null,
+        "date": "?-05-16 10:27"
+      }
+    },
+    {
+      "id": "parsian-reference",
+      "sender": "PARSIANBANK",
+      "body": [
+        "کد پیگیری: 53243152456898",
+        "مبلغ:4,214,208,614+",
+        "مانده:6,562,678,729",
+        "10/21",
+        "19:32"
+      ],
+      "source": "variation",
+      "note": "A labelled tracking number is not an account, even when it has 14 digits.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "PARSIAN",
+        "senderVerified": true,
+        "direction": "in",
+        "amount": 4214208614,
+        "balance": 6562678729,
+        "fee": null,
+        "unit": "none",
+        "channel": "unknown",
+        "account": null,
+        "counterparty": null,
+        "date": "?-10-21 19:32"
+      }
+    }
+  ]
+}

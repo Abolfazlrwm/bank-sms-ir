@@ -17,6 +17,7 @@ import {
   MONEY,
   MONEY_LABEL,
   NOT_ACCOUNT_BALANCE,
+  PARSIAN_ACCOUNT,
   REJECT,
   ROUTE_WORDS,
   SLASH_REF,
@@ -163,6 +164,13 @@ const symbolCount = (number: string, pattern: RegExp): number => (number.match(p
 function extractAccounts(chars: string[], bank: Bank | null): Array<[AccountRef, string | null]> {
   const accounts: Array<[number, AccountRef, string | null]> = [];
   let current = chars.join("");
+  const header = bank?.id === "PARSIAN" ? PARSIAN_ACCOUNT.exec(current) : null;
+  if (header) {
+    const number = header[1] as string;
+    const [start, end] = (header.indices as RegExpIndicesArray)[1] as [number, number];
+    accounts.push([start, { kind: "account", number, last4: last4(number) }, null]);
+    blank(chars, start, end);
+  }
   for (const match of current.matchAll(ACCOUNT_LABELED)) {
     const number = match[2] as string;
     if (symbolCount(number, /[0-9*]/g) < 4) continue;
