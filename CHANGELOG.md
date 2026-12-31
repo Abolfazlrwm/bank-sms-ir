@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Recognize Maskan ATM withdrawals and bill payments from `+9850004920` in strict mode.
 - Recognize `986715000` alongside `SEPAH BANK` for Bank Sepah alerts. Strict mode previously rejected the numeric sender.
 
 ### Fixed

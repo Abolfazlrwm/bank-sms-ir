@@ -1,0 +1,109 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "maskan-atm",
+      "sender": "+9850004920",
+      "body": [
+        "خودپرداز:‎-363,503‎",
+        "حساب:788425683958",
+        "مانده:87,499",
+        "0611-09:42"
+      ],
+      "source": "observed-shape",
+      "note": "The signed amount sits between left-to-right marks. The date has no year.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "MASKAN",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 363503,
+        "balance": 87499,
+        "fee": null,
+        "unit": "none",
+        "channel": "atm",
+        "account": "account:3958",
+        "counterparty": null,
+        "date": "?-06-11 09:42"
+      }
+    },
+    {
+      "id": "maskan-atm-large",
+      "sender": "+9850004920",
+      "body": [
+        "خودپرداز:‎-3,770,420‎",
+        "حساب:650276796253",
+        "مانده:2,908,486",
+        "1027-17:54"
+      ],
+      "source": "observed-shape",
+      "note": "Two grouping separators appear in both the debit and the remaining balance.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "MASKAN",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 3770420,
+        "balance": 2908486,
+        "fee": null,
+        "unit": "none",
+        "channel": "atm",
+        "account": "account:6253",
+        "counterparty": null,
+        "date": "?-10-27 17:54"
+      }
+    },
+    {
+      "id": "maskan-bill",
+      "sender": "+9850004920",
+      "body": [
+        "قبض:‎-82,284‎",
+        "حساب:382474187445",
+        "مانده:2,834,552",
+        "0817-11:03"
+      ],
+      "source": "observed-shape",
+      "note": "A minus sign, not the bill label, determines the direction.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "MASKAN",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 82284,
+        "balance": 2834552,
+        "fee": null,
+        "unit": "none",
+        "channel": "unknown",
+        "account": "account:7445",
+        "counterparty": null,
+        "date": "?-08-17 11:03"
+      }
+    },
+    {
+      "id": "maskan-no-sender",
+      "sender": "",
+      "body": [
+        "قبض:‎-82,284‎",
+        "حساب:382474187445",
+        "مانده:2,834,552",
+        "0817-11:03"
+      ],
+      "source": "variation",
+      "note": "The same bill has no bank name in its body. Without the sender its bank is unknown.",
+      "expect": {
+        "kind": "transaction",
+        "bank": null,
+        "senderVerified": false,
+        "direction": "out",
+        "amount": 82284,
+        "balance": 2834552,
+        "fee": null,
+        "unit": "none",
+        "channel": "unknown",
+        "account": "account:7445",
+        "counterparty": null,
+        "date": "?-08-17 11:03"
+      }
+    }
+  ]
+}
