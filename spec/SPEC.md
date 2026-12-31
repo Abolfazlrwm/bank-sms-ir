@@ -118,6 +118,11 @@ The [Day Bank deposit](corpus/dey.json) comes from a single
 with the `DayBank` sender. The four asterisks after `کارت:` stand for the whole card reference;
 no card digits are visible. The other two cases change only the sender.
 
+The [Post Bank instalment](corpus/post-bank.json) follows the
+[payment notice in realrate](https://github.com/nos486/realrate/blob/f441243a975c168cc8376910e623bc227584faec/api/tests/unit/bankSms.test.js#L231-L235).
+`شماره تسهیلات:` is empty. The next line is the signed payment, not a facility number.
+The source says `مانده:`. Only the test variant labels that figure as debt (`مانده بدهی:`).
+
 ## 5. Parity
 
 `python tools/parity.py --kotlin` compares the parsed JSON from all three implementations

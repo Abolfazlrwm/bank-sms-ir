@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "post-bank-instalment",
+      "sender": "POSTBANK",
+      "body": [
+        "پست بانک",
+        "از پرداخت شما متشکریم.",
+        "شماره تسهیلات:",
+        "-507,499,352",
+        "1404/04/18",
+        "11:34",
+        "مانده: 53,970,506 ریال"
+      ],
+      "source": "observed-shape",
+      "note": "The facility number is blank. Only the balance carries a currency label.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "POST_BANK",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 507499352,
+        "balance": 53970506,
+        "fee": null,
+        "unit": "none",
+        "channel": "unknown",
+        "account": null,
+        "counterparty": null,
+        "date": "1404-04-18 11:34"
+      }
+    },
+    {
+      "id": "post-bank-debt",
+      "sender": "POSTBANK",
+      "body": [
+        "پست بانک",
+        "از پرداخت شما متشکریم.",
+        "شماره تسهیلات:",
+        "-507,499,352",
+        "1404/04/18",
+        "11:34",
+        "مانده بدهی: 53,970,506 ریال"
+      ],
+      "source": "variation",
+      "note": "An explicit loan debt is not an account balance. The payment still counts.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "POST_BANK",
+        "senderVerified": true,
+        "direction": "out",
+        "amount": 507499352,
+        "balance": null,
+        "fee": null,
+        "unit": "none",
+        "channel": "unknown",
+        "account": null,
+        "counterparty": null,
+        "date": "1404-04-18 11:34"
+      }
+    },
+    {
+      "id": "post-bank-no-sender",
+      "sender": "",
+      "body": [
+        "پست بانک",
+        "از پرداخت شما متشکریم.",
+        "شماره تسهیلات:",
+        "-507,499,352",
+        "1404/04/18",
+        "11:34",
+        "مانده: 53,970,506 ریال"
+      ],
+      "source": "variation",
+      "note": "The first line identifies Post Bank, but does not verify the sender.",
+      "expect": {
+        "kind": "transaction",
+        "bank": "POST_BANK",
+        "senderVerified": false,
+        "direction": "out",
+        "amount": 507499352,
+        "balance": 53970506,
+        "fee": null,
+        "unit": "none",
+        "channel": "unknown",
+        "account": null,
+        "counterparty": null,
+        "date": "1404-04-18 11:34"
+      }
+    }
+  ]
+}
